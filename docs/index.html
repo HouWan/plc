@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>PLC自动化</title>
+  <meta name="description" content="Description">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- 引入 docsify 样式: vue.css 是默认主题，dark.css 是暗黑主题 -->
+  <link
+    rel="stylesheet"
+    href="//cdn.jsdelivr.net/npm/docsify@5/dist/themes/core.min.css"
+  />
+  <link
+    rel="stylesheet"
+    href="//cdn.jsdelivr.net/npm/docsify@5/dist/themes/addons/core-dark.min.css"
+    media="(prefers-color-scheme: dark)"
+  />
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    window.$docsify = {
+      auto2top: true,  // 开启自动滚动到顶部
+      coverpage: true,  // 开启封面
+      loadSidebar: true,  // 开启侧边栏
+      subMaxLevel: 2,  // 最大子标题层级
+      name: 'PLC自动化',
+      repo: ''
+    }
+  </script>
+  <!-- Docsify resource -->
+  <script src="//cdn.jsdelivr.net/npm/docsify@5"></script>
+
+  <!-- 缩放插件 -->
+  <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/plugins/zoom-image.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/plugins/zoom.min.js"></script>
+
+  <!-- 解析emoji显示 -->
+  <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/plugins/emoji.min.js"></script>
+  
+</body>
+</html>
