@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三相异步电机 vs 三相同步电机：从旋转磁场到“异步/同步”本质全解</title>
+  <style>
+    /* =========================================================================
+       全局设计系统与暗黑工业实验室视觉规范（零外部依赖，纯原生 CSS）
+       ========================================================================= */
+    :root {
+      --bg-base: #0b1120;
+      --bg-panel: #111827;
+      --bg-card: #161f33;
+      --bg-elevated: #1e293b;
+      --border-subtle: #27354f;
+      --border-strong: #3b4f73;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --accent-field: #38bdf8;   /* 青色：旋转磁场 */
+      --accent-async: #f59e0b;   /* 琥珀橙：异步感应电流与转矩 */
+      --accent-sync: #10b981;    /* 翠绿：同步磁锁锁定 */
+      --accent-danger: #f43f5e;  /* 玫瑰红：过载 / 失步警告 */
+      --accent-purple: #a78bfa;  /* 紫罗兰：EPLAN / PLC 控制关联 */
+
+      --phase-u: #facc15;        /* L1 / U相：黄 */
+      --phase-v: #22c55e;        /* L2 / V相：绿 */
+      --phase-w: #ef4444;        /* L3 / W相：红 */
+
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, #0b1120 0%, #090e1a 100%);
+      background-size: 28px 28px, 100% 100%;
+    }
+
+    /* 顶部粘性导航 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 17, 32, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(56, 189, 248, 0.25), rgba(16, 185, 129, 0.2));
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--accent-field);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.18);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-title p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: #fff;
+      border-color: var(--accent-field);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    /* 主容器 */
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* 通用面板卡片 */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .step-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .panel-header h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* 顶层五问直通车 */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .qa-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 15px 16px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .qa-pill:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .qa-pill .q-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qa-pill .q-ans {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* 通用按钮与控件 */
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      filter: brightness(1.12);
+      border-color: var(--accent-field);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fcd34d;
+    }
+
+    .btn-sync {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.65);
+      color: #6ee7b7;
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(244, 63, 94, 0.65);
+      color: #fda4af;
+    }
+
+    .btn-group {
+      display: inline-flex;
+      background: #0b1120;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-group button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-group button.active {
+      background: var(--bg-elevated);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #0b1120;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-field);
+      border: 2px solid #0b1120;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+    }
+
+    input[type="range"].slider-amber::-webkit-slider-thumb {
+      background: var(--accent-async);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.75);
+    }
+
+    input[type="range"].slider-sync::-webkit-slider-thumb {
+      background: var(--accent-sync);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+    }
+
+    /* 模块一布局 */
+    .mod1-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    .ctrl-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ctrl-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .ctrl-label strong {
+      font-family: var(--font-mono);
+      color: var(--accent-field);
+    }
+
+    .formula-readout {
+      background: #0b1120;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mod1-canvases {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .mod1-canvases {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-card {
+      background: #0b1120;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .canvas-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+    }
+
+    .instant-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .instant-cell {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 6px;
+    }
+
+    /* 模块二：双子实验室并排 */
+    .twin-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1060px) {
+      .twin-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .lab-bay {
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lab-bay.async-bay {
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .lab-bay.sync-bay {
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .bay-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bay-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-badge {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tele-box {
+      background: #0b1120;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 9px 10px;
+      text-align: center;
+    }
+
+    .tele-box .t-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .tele-box .t-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .tele-box .t-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .causal-box {
+      background: #0b1120;
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 模块三：全景维度对比表 + EPLAN/PLC 实战 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+    }
+
+    table.compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      font-size: 13px;
+    }
+
+    .compare-table th {
+      background: #0b1120;
+      color: #fff;
+      font-weight: 700;
+      text-align: left;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .compare-table td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+      color: var(--text-secondary);
+    }
+
+    .compare-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .compare-table tr:hover td {
+      background: rgba(30, 41, 59, 0.45);
+    }
+
+    .dim-col {
+      font-weight: 700;
+      color: #fff !important;
+      width: 16%;
+      background: rgba(11, 17, 32, 0.45);
+    }
+
+    .eplan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .eplan-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .iec-symbol-box {
+      width: 96px;
+      height: 96px;
+      background: #0b1120;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 模块四：互动随堂自测 */
+    .quiz-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .quiz-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .quiz-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quiz-q {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .quiz-opt {
+      text-align: left;
+      background: #0b1120;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .quiz-opt:hover:not(:disabled) {
+      border-color: var(--accent-field);
+      color: #fff;
+    }
+
+    .quiz-opt.correct {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--accent-sync);
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+
+    .quiz-opt.wrong {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: var(--accent-danger);
+      color: #fda4af;
+    }
+
+    .quiz-feedback {
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #0b1120;
+      border-left: 3px solid var(--accent-field);
+      color: var(--text-secondary);
+      display: none;
+    }
+
+    .quiz-feedback.show {
+      display: block;
+    }
+
+    footer {
+      text-align: center;
+      padding: 24px 16px;
+      border-top: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    /* 脉冲动画 */
+    @keyframes warnPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .pulse-warn {
+      animation: warnPulse 0.9s infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航 -->
+  <header>
+    <div class="nav-container">
+      <div class="brand">
+        <div class="brand-badge">M 3~</div>
+        <div class="brand-title">
+          <h1>三相异步电机 vs 三相同步电机 · 交互物理实验室</h1>
+          <p>写给程序员与电气自动化学习者：从旋转磁场到“异步/同步”本质全解</p>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="#sec-overview">0. 五问直通车</a>
+        <a href="#sec-field">1. 旋转磁场诞生</a>
+        <a href="#sec-twins">2. 异步 vs 同步实验</a>
+        <a href="#sec-compare">3. 全景对比与EPLAN</a>
+        <a href="#sec-quiz">4. 随堂自测</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===================================================================== -->
+    <!-- 模块零：直击你的五个核心问题（大白话建立全局认知）                        -->
+    <!-- ===================================================================== -->
+    <section id="sec-overview" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);">
+            OVERVIEW · 5分钟建立底层心智模型
+          </span>
+          <h2>一图看穿你的五个核心问题</h2>
+        </div>
+        <span style="font-size: 12px; color: var(--text-muted);">程序员类比：定子磁场 = 后台定时任务轮询；转子 = 追赶指针的工作线程</span>
+      </div>
+
+      <div class="hero-grid">
+        <div class="qa-pill">
+          <div class="q-title"><span style="color: var(--accent-field);">Q1</span> 什么是三相异步电机？</div>
+          <div class="q-ans">
+            它是工厂里占 <strong>85% 以上</strong>的主力电机（风机、水泵、传送带）。外壳里面静止的<strong>定子</strong>通入三相对称交流电，内部旋转的<strong>鼠笼转子</strong><strong>完全不接电线、也没有永磁体</strong>，全靠电磁感应隔空产生电流并受力旋转。
+          </div>
+        </div>
+
+        <div class="qa-pill">
+          <div class="q-title"><span style="color: var(--accent-async);">Q2</span> 怎么用生活直觉理解它？</div>
+          <div class="q-ans">
+            想象你拿一块磁铁在铝锅（不带磁性但导电）上方画圈：磁铁移动时，铝锅内部会感应出“涡流”，涡流产生的磁场会跟着磁铁一起转。异步电机就是<strong>用三相电合成“虚拟旋转磁铁”</strong>，带着金属鼠笼转子跑！
+          </div>
+        </div>
+
+        <div class="qa-pill">
+          <div class="q-title"><span style="color: var(--accent-async);">Q3</span> 为什么偏偏叫“异步”？</div>
+          <div class="q-ans">
+            “同步”指<strong>步调一致</strong>。异步电机转子必须<strong>永远比旋转磁场慢一点点</strong>（例如磁场 1500 转/分，转子 1440 转/分）。只有存在转速差，转子才能“切割”磁感线产生电流；一旦一样快，切割停止，动力瞬间归零！
+          </div>
+        </div>
+
+        <div class="qa-pill">
+          <div class="q-title"><span style="color: var(--accent-sync);">Q4</span> 真的有三相同步电机吗？</div>
+          <div class="q-ans">
+            <strong>有的！而且越来越火。</strong> 工厂里的<strong>伺服电机（永磁同步）</strong>、新能源汽车驱动电机、三峡水电站巨型发电机，全都是三相同步电机。它的转子自己就带着固定的 N / S 磁极（永磁体或通直流电的励磁线圈）。
+          </div>
+        </div>
+
+        <div class="qa-pill">
+          <div class="q-title"><span style="color: var(--accent-purple);">Q5</span> 两者最核心的原理区别？</div>
+          <div class="q-ans">
+            定子完全一样，都靠三相电产生转速为 <strong>n₁</strong> 的旋转磁场；区别全在<strong>转子</strong>：<br/>
+            • <strong>异步电机</strong> = 磁生电，电受力（靠“速度差”感应，<strong>n &lt; n₁</strong>）；<br/>
+            • <strong>同步电机</strong> = 磁吸磁（异性磁极死死锁住，<strong>n = n₁</strong> 严格同速）。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 模块一：旋转磁场的诞生（共同心脏）                                        -->
+    <!-- ===================================================================== -->
+    <section id="sec-field" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);">
+            MODULE 01 · 两种电机的共同心脏
+          </span>
+          <h2>旋转磁场的诞生：静止的线圈如何变出“旋转磁铁”？</h2>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button id="btn-m1-play" class="btn btn-primary" onclick="toggleM1Play()">⏸ 暂停波形</button>
+          <button id="btn-m1-reverse" class="btn btn-amber" onclick="toggleM1Reverse()">⇄ 对调 L1 ↔ L2 相序（反转磁场）</button>
+        </div>
+      </div>
+
+      <!-- 参数调控台 -->
+      <div class="mod1-controls">
+        <div class="ctrl-box">
+          <div class="ctrl-label">
+            <span>手动冻结观察电角度 ωt</span>
+            <strong id="m1-deg-text">0°</strong>
+          </div>
+          <input id="m1-deg-slider" type="range" min="0" max="360" value="0" oninput="onM1DegInput(this.value)" />
+          <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); font-family: var(--font-mono);">
+            <span>0° (U相正峰)</span>
+            <span>120° (V相正峰)</span>
+            <span>240° (W相正峰)</span>
+            <span>360°</span>
+          </div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-label">
+            <span>电源频率 f（变频器调速核心）</span>
+            <strong id="m1-freq-text">50 Hz</strong>
+          </div>
+          <input id="m1-freq-slider" type="range" min="10" max="60" value="50" step="5" oninput="onM1FreqInput(this.value)" />
+          <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); font-family: var(--font-mono);">
+            <span>10Hz (低频慢转)</span>
+            <span>50Hz (中国工频)</span>
+            <span>60Hz</span>
+          </div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-label">
+            <span>定子绕组磁极对数 p</span>
+            <strong id="m1-pole-text">p = 1 (2极)</strong>
+          </div>
+          <div class="btn-group">
+            <button id="pole-btn-1" class="active" onclick="setM1Poles(1)">1对极 (2极)</button>
+            <button id="pole-btn-2" onclick="setM1Poles(2)">2对极 (4极)</button>
+            <button id="pole-btn-3" onclick="setM1Poles(3)">3对极 (6极)</button>
+          </div>
+        </div>
+
+        <div class="formula-readout">
+          <div>
+            <div style="font-size: 11px; color: var(--text-muted);">同步转速公式 n₁ = 60f / p</div>
+            <div style="font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: #fff; margin-top: 2px;">
+              n₁ = <span id="m1-rpm-val" style="color: var(--accent-field);">3000</span> <span style="font-size: 12px; font-weight: 400; color: var(--text-muted);">r/min</span>
+            </div>
+          </div>
+          <div id="m1-dir-pill" class="status-badge" style="background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);">
+            ↻ 顺时针旋转
+          </div>
+        </div>
+      </div>
+
+      <!-- 双画布：三相波形 + 定子合成矢量 -->
+      <div class="mod1-canvases">
+        <div class="canvas-card">
+          <div class="canvas-topbar">
+            <strong style="color: #fff;">三相对称正弦交流电（相位互差 120°）</strong>
+            <div class="legend-row">
+              <span style="color: var(--phase-u);"><i class="dot" style="background: var(--phase-u);"></i>U相(L1)</span>
+              <span style="color: var(--phase-v);"><i class="dot" style="background: var(--phase-v);"></i>V相(L2)</span>
+              <span style="color: var(--phase-w);"><i class="dot" style="background: var(--phase-w);"></i>W相(L3)</span>
+            </div>
+          </div>
+          <canvas id="canvas-wave" height="250"></canvas>
+          <div class="instant-strip">
+            <div class="instant-cell" style="border-color: rgba(250, 204, 21, 0.35);">
+              <span style="color: var(--text-muted);">i_U = </span>
+              <strong id="inst-u" style="color: var(--phase-u);">+1.00</strong>
+            </div>
+            <div class="instant-cell" style="border-color: rgba(34, 197, 94, 0.35);">
+              <span style="color: var(--text-muted);">i_V = </span>
+              <strong id="inst-v" style="color: var(--phase-v);">-0.50</strong>
+            </div>
+            <div class="instant-cell" style="border-color: rgba(239, 68, 68, 0.35);">
+              <span style="color: var(--text-muted);">i_W = </span>
+              <strong id="inst-w" style="color: var(--phase-w);">-0.50</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-card">
+          <div class="canvas-topbar">
+            <strong style="color: #fff;">定子空间合成旋转磁场（N → S 磁矢量）</strong>
+            <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">⊕ 电流流入 | ⊙ 电流流出</span>
+          </div>
+          <canvas id="canvas-stator" height="250"></canvas>
+          <div style="font-size: 12px; color: var(--text-secondary); background: var(--bg-panel); padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border-subtle);">
+            💡 <strong>物理直觉</strong>：铜线圈本身固定在铁芯槽里纹丝不动，但三路电流像体育场里的“人浪”一样按 120° 轮流起伏，合成出的 <strong>N-S 磁极</strong>便以 <strong>n₁ = 60f/p</strong> 的速度在空间平滑旋转！
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 模块二：“异步” vs “同步”双子实验室（核心机制同屏对比交互）              -->
+    <!-- ===================================================================== -->
+    <section id="sec-twins" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag" style="background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">
+            MODULE 02 · 核心机制同屏对比实验
+          </span>
+          <h2>“异步” vs “同步”双子物理实验台（基准磁场转速 n₁ = 1500 r/min）</h2>
+        </div>
+        <span style="font-size: 12px; color: var(--text-muted);">拖动两侧负载滑块或点击实验按钮，亲眼验证两者的物理差异</span>
+      </div>
+
+      <div class="twin-grid">
+        <!-- ===================== 实验台 A：三相异步电机 ===================== -->
+        <div class="lab-bay async-bay">
+          <div class="bay-header">
+            <div class="bay-title" style="color: #fbbf24;">
+              <span>⚡ 实验台 A：三相异步电机（鼠笼感应）</span>
+            </div>
+            <span id="async-status-badge" class="status-badge" style="background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.5);">
+              正常异步运行 · n &lt; n₁
+            </span>
+          </div>
+
+          <div class="canvas-card" style="padding: 10px;">
+            <div class="canvas-topbar" style="font-size: 11.5px;">
+              <span style="color: var(--accent-field);">外圈光环：旋转磁场 n₁ = 1500 rpm</span>
+              <span style="color: var(--accent-async);">内圈导条：鼠笼转子 n（越亮电流越大）</span>
+            </div>
+            <canvas id="canvas-async" height="290"></canvas>
+          </div>
+
+          <!-- 负载滑块 -->
+          <div class="ctrl-box">
+            <div class="ctrl-label">
+              <span>调节机械负载阻力（拖动体验转速微降与转差变化）</span>
+              <strong id="async-load-label" style="color: var(--accent-async);">额定负载 (100%)</strong>
+            </div>
+            <input id="async-load-slider" class="slider-amber" type="range" min="5" max="100" value="40" oninput="onAsyncLoadInput(this.value)" />
+            <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); font-family: var(--font-mono);">
+              <span>空载 (s≈0.4%)</span>
+              <span>额定负载 (s≈4.0%)</span>
+              <span>重载 (s≈8.0%)</span>
+              <span>堵转 (s=100%)</span>
+            </div>
+          </div>
+
+          <!-- 遥测仪表 -->
+          <div class="telemetry-grid">
+            <div class="tele-box">
+              <div class="t-lbl">转子实际转速 n</div>
+              <div id="async-n-val" class="t-val" style="color: var(--accent-async);">1440 rpm</div>
+              <div class="t-sub">比磁场慢 60 rpm</div>
+            </div>
+            <div class="tele-box" style="border-color: rgba(245, 158, 11, 0.45);">
+              <div class="t-lbl">转差率 s = (n₁-n)/n₁</div>
+              <div id="async-s-val" class="t-val" style="color: #fff;">4.0 %</div>
+              <div id="async-cut-sub" class="t-sub" style="color: #34d399;">正在切割磁感线 ✓</div>
+            </div>
+            <div class="tele-box">
+              <div class="t-lbl">转子感应电流 / 转矩</div>
+              <div id="async-torque-val" class="t-val" style="color: #38bdf8;">1.00 Tn</div>
+              <div class="t-sub">安培力驱动追赶</div>
+            </div>
+          </div>
+
+          <!-- 灵魂实验按钮 -->
+          <div class="action-row">
+            <button id="btn-force-sync" class="btn btn-amber" onclick="triggerForceSyncExperiment()">
+              🔬 灵魂实验：假设强行让转子追上磁场 (n = n₁) 会怎样？
+            </button>
+            <button class="btn" onclick="resetAsyncLab()">↺ 恢复额定运行</button>
+          </div>
+
+          <div id="async-narration" class="causal-box">
+            <strong>因果链闭环：</strong> 磁场（1500 rpm）比鼠笼转子（1440 rpm）转得快 → 鼠笼铜条持续被磁感线“横扫切割” → 铜条内部感应出强大涡流 → 通电铜条在磁场中受<strong>安培力</strong>跟着旋转。<br/>
+            <span style="color: #fcd34d;">核心结论：转速差是“因”，驱动力是“果”，所以它天生必须“异步”！</span>
+          </div>
+        </div>
+
+        <!-- ===================== 实验台 B：三相同步电机 ===================== -->
+        <div class="lab-bay sync-bay">
+          <div class="bay-header">
+            <div class="bay-title" style="color: #34d399;">
+              <span>🧲 实验台 B：三相同步电机（永磁/励磁磁锁）</span>
+            </div>
+            <span id="sync-status-badge" class="status-badge" style="background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.5);">
+              磁极锁定同步 · n = n₁
+            </span>
+          </div>
+
+          <div class="canvas-card" style="padding: 10px;">
+            <div class="canvas-topbar" style="font-size: 11.5px;">
+              <span style="color: var(--accent-field);">外圈定子旋转磁极（N/S）</span>
+              <span style="color: var(--accent-sync);">内圈自带固定磁极转子（N吸S死锁）</span>
+            </div>
+            <canvas id="canvas-sync" height="290"></canvas>
+          </div>
+
+          <!-- 负载与功角滑块 -->
+          <div class="ctrl-box">
+            <div class="ctrl-label">
+              <span>调节机械负载阻力（观察“功角 δ”被拉大直至失步）</span>
+              <strong id="sync-load-label" style="color: var(--accent-sync);">额定负载 (功角 δ = 28°)</strong>
+            </div>
+            <input id="sync-load-slider" class="slider-sync" type="range" min="0" max="105" value="35" oninput="onSyncLoadInput(this.value)" />
+            <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); font-family: var(--font-mono);">
+              <span>空载 (δ≈0°)</span>
+              <span>额定 (δ≈28°)</span>
+              <span>临界重载 (δ≈85°)</span>
+              <span>超载失步 (δ&gt;90°)</span>
+            </div>
+          </div>
+
+          <!-- 遥测仪表 -->
+          <div class="telemetry-grid">
+            <div class="tele-box">
+              <div class="t-lbl">转子实际转速 n</div>
+              <div id="sync-n-val" class="t-val" style="color: var(--accent-sync);">1500 rpm</div>
+              <div class="t-sub">严格等于 n₁</div>
+            </div>
+            <div class="tele-box" style="border-color: rgba(16, 185, 129, 0.45);">
+              <div class="t-lbl">转差率 s / 功角 δ</div>
+              <div id="sync-angle-val" class="t-val" style="color: #fff;">s=0 | δ=28°</div>
+              <div id="sync-lock-sub" class="t-sub" style="color: #34d399;">磁力弹簧锁定 ✓</div>
+            </div>
+            <div class="tele-box">
+              <div class="t-lbl">启动特性</div>
+              <div id="sync-start-val" class="t-val" style="color: #a78bfa;">需变频/辅助</div>
+              <div class="t-sub">工频无法直接自启</div>
+            </div>
+          </div>
+
+          <!-- 同步电机特性实验按钮 -->
+          <div class="action-row">
+            <button class="btn btn-danger" onclick="triggerSyncDirectStartDemo()">
+              ⚠️ 演示：直接接 50Hz 工频启动为何“原地抖动无法自启”？
+            </button>
+            <button class="btn btn-sync" onclick="resetSyncLab()">↺ 变频软启动至同步</button>
+          </div>
+
+          <div id="sync-narration" class="causal-box">
+            <strong>磁吸锁定原理：</strong> 同步电机转子本身就是一块强力磁铁（永磁体或通直流电的电磁铁）。定子旋转磁场的 <strong>S 极</strong>牢牢吸住转子的 <strong>N 极</strong>，就像一根“无形磁力弹簧”，不管负载怎么变（只要不超载），转速永远死死锁定在 <strong>1500 rpm（s = 0）</strong>，只是弹簧被拉长出一个<strong>功角 δ</strong>！
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 模块三：全景维度对比表 + EPLAN / PLC 工业现场选型指南                   -->
+    <!-- ===================================================================== -->
+    <section id="sec-compare" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag" style="background: rgba(167, 139, 250, 0.16); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4);">
+            MODULE 03 · 工程选型与 EPLAN / PLC 实战映射
+          </span>
+          <h2>三相异步电机 vs 三相同步电机：全方位工程对比与图纸识别</h2>
+        </div>
+        <span style="font-size: 12px; color: var(--text-muted);">在工厂画 EPLAN 图纸和写西门子 PLC 程序时如何区分它们？</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th style="color: #fbbf24;">⚡ 三相异步电动机（感应电机）</th>
+              <th style="color: #34d399;">🧲 三相同步电动机（永磁/励磁）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="dim-col">转子结构</td>
+              <td><strong>鼠笼式</strong>（铁芯槽内铸铝/铜条 + 两端短路环）或绕线式。<br/><span style="color: var(--text-muted); font-size: 12px;">转子无永磁体、无需外部直流供电，结构极其皮实耐造。</span></td>
+              <td><strong>永磁体转子</strong>（中小型伺服/电动车主流）或<strong>直流励磁绕组</strong>（大型发电机/大型工业压缩机，需滑环碳刷或无刷励磁）。</td>
+            </tr>
+            <tr>
+              <td class="dim-col">转速与转差率</td>
+              <td><strong>n &lt; n₁（转差率 s = 1% ~ 6%）</strong>。<br/>负载越重，转速略微下降（机械特性偏“软”一点点），50Hz 4极电机额定转速通常标为 <strong>1440 ~ 1470 r/min</strong>。</td>
+              <td><strong>n = n₁（转差率 s = 0）</strong>。<br/>只要不发生过载失步，无论轻载还是重载，转速<strong>绝对恒定不变</strong>，50Hz 4极电机严格等于 <strong>1500 r/min</strong>。</td>
+            </tr>
+            <tr>
+              <td class="dim-col">启动方式</td>
+              <td><strong>天生具备自启动能力！</strong><br/>小功率可直接合闸（DOL）；大功率（≥4kW~7.5kW）用<strong>星三角（Y-Δ）降压启动</strong>或软启动器/变频器。</td>
+              <td><strong>普通工频下不能直接自启动！</strong><br/>定子磁场瞬间 1500 转，转子惯性跟不上会正反剧烈抖动。必须靠<strong>变频器/伺服驱动器</strong>从 0Hz 慢慢升频拖动，或加装阻尼绕组（异步启动再牵入同步）。</td>
+            </tr>
+            <tr>
+              <td class="dim-col">功率因数与效率</td>
+              <td>必须从电网吸收无功电流建立磁场，功率因数滞后（约 <strong>0.75 ~ 0.88</strong>），轻载时效率明显下降。</td>
+              <td>永磁体自带磁场或可调励磁电流，功率因数极高（可达 <strong>0.95 ~ 1.0</strong>），全负载区间效率普遍比异步电机高 3%~10%。</td>
+            </tr>
+            <tr>
+              <td class="dim-col">成本与维护</td>
+              <td><strong>成本低、免维护、耐高温防尘</strong>，坏了直接换整机也便宜，是工业界“性价比之王”。</td>
+              <td>永磁体（钕铁硼）成本较高、怕高温退磁；控制必须配专用驱动器，整体造价高但节能与控制精度极强。</td>
+            </tr>
+            <tr>
+              <td class="dim-col">典型应用场景</td>
+              <td>风机、水泵、传送带、空压机、普通车床、搅拌机等<strong>对转速绝对精度要求不高</strong>的通用动力场合。</td>
+              <td><strong>工业机器人与数控机床伺服轴</strong>、新能源汽车主驱电机、精密化纤纺丝机（多台严格同速）、大型水轮/汽轮发电机。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- EPLAN 符号与 PLC 控制方式对照卡片 -->
+      <div class="eplan-grid">
+        <div class="eplan-card">
+          <div class="iec-symbol-box">
+            <svg viewBox="0 0 80 80" width="74" height="74">
+              <circle cx="40" cy="42" r="24" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+              <line x1="26" y1="6" x2="26" y2="22" stroke="#facc15" stroke-width="2"/>
+              <line x1="40" y1="6" x2="40" y2="18" stroke="#22c55e" stroke-width="2"/>
+              <line x1="54" y1="6" x2="54" y2="22" stroke="#ef4444" stroke-width="2"/>
+              <text x="40" y="42" text-anchor="middle" fill="#fff" font-family="monospace" font-weight="bold" font-size="14">M</text>
+              <text x="40" y="56" text-anchor="middle" fill="#fbbf24" font-family="monospace" font-weight="bold" font-size="11">3 ~</text>
+            </svg>
+          </div>
+          <div>
+            <div style="font-size: 13.5px; font-weight: 700; color: #fbbf24;">EPLAN 中的三相异步电机（M 3~）</div>
+            <p style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">
+              <strong>图纸特征</strong>：圆圈内写 <code>M 3~</code>，有 3 根（U1/V1/W1）或 6 根（星三角启动 U1/V1/W1 + U2/V2/W2）主回路接线。<br/>
+              <strong>PLC 控制方式</strong>：PLC 数字量输出（DO）控制接触器线圈（KM1/KM2/KM3），或通过模拟量/PROFINET 控制普通变频器（如西门子 G120）。
+            </p>
+          </div>
+        </div>
+
+        <div class="eplan-card">
+          <div class="iec-symbol-box">
+            <svg viewBox="0 0 80 80" width="74" height="74">
+              <circle cx="40" cy="42" r="24" fill="none" stroke="#34d399" stroke-width="2.5"/>
+              <line x1="26" y1="6" x2="26" y2="22" stroke="#facc15" stroke-width="2"/>
+              <line x1="40" y1="6" x2="40" y2="18" stroke="#22c55e" stroke-width="2"/>
+              <line x1="54" y1="6" x2="54" y2="22" stroke="#ef4444" stroke-width="2"/>
+              <text x="40" y="41" text-anchor="middle" fill="#fff" font-family="monospace" font-weight="bold" font-size="13">MS</text>
+              <text x="40" y="55" text-anchor="middle" fill="#34d399" font-family="monospace" font-weight="bold" font-size="11">3 ~</text>
+              <!-- 底部编码器小方块示意 -->
+              <rect x="30" y="68" width="20" height="9" rx="2" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div>
+            <div style="font-size: 13.5px; font-weight: 700; color: #34d399;">EPLAN 中的三相同步/伺服电机（MS 3~）</div>
+            <p style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">
+              <strong>图纸特征</strong>：圆圈内常标注 <code>MS 3~</code>（S = Synchronous），尾部通常还画着<strong>编码器（Encoder）反馈电缆</strong>。<br/>
+              <strong>PLC 控制方式</strong>：<strong>绝不直接接接触器工频合闸！</strong>必须接在伺服驱动器（如西门子 S120/V90）上，由 PLC 发送脉冲或走 PROFINET 报文做精准位置/速度闭环控制。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 模块四：互动随堂自测（巩固核心概念）                                    -->
+    <!-- ===================================================================== -->
+    <section id="sec-quiz" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag" style="background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);">
+            MODULE 04 · 5道核心概念自测
+          </span>
+          <h2>随堂检验：看看你是否真正吃透了“异步”与“同步”？</h2>
+        </div>
+        <div id="quiz-score-pill" class="status-badge" style="background: var(--bg-card); color: #fff; border: 1px solid var(--border-strong);">
+          当前得分：0 / 5
+        </div>
+      </div>
+
+      <div id="quiz-container" class="quiz-list"></div>
+    </section>
+
+  </main>
+
+  <footer>
+    三相异步电动机 vs 三相同步电动机交互教学实验室 · 纯原生 HTML5 / Canvas 单文件本地版
+  </footer>
+
+  <script>
+    /* =========================================================================
+       模块一：旋转磁场诞生（三相正弦波 + 定子合成矢量 Canvas 实时仿真）
+       ========================================================================= */
+    const m1State = {
+      playing: true,
+      angleDeg: 0,       // 当前电角度 0~360
+      freq: 50,          // 电源频率 Hz
+      poles: 1,          // 磁极对数 p = 1, 2, 3
+      reversed: false,   // 是否对调 L1 <-> L2 相序
+      lastTime: performance.now()
+    };
+
+    function toggleM1Play() {
+      m1State.playing = !m1State.playing;
+      const btn = document.getElementById('btn-m1-play');
+      btn.textContent = m1State.playing ? '⏸ 暂停波形' : '▶ 继续运行';
+    }
+
+    function toggleM1Reverse() {
+      m1State.reversed = !m1State.reversed;
+      const pill = document.getElementById('m1-dir-pill');
+      if (m1State.reversed) {
+        pill.textContent = '↺ 逆时针反转（相序已对调）';
+        pill.style.background = 'rgba(245, 158, 11, 0.18)';
+        pill.style.color = '#fbbf24';
+        pill.style.borderColor = 'rgba(245, 158, 11, 0.5)';
+      } else {
+        pill.textContent = '↻ 顺时针旋转';
+        pill.style.background = 'rgba(16, 185, 129, 0.16)';
+        pill.style.color = '#34d399';
+        pill.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+      }
+    }
+
+    function onM1DegInput(val) {
+      m1State.playing = false;
+      document.getElementById('btn-m1-play').textContent = '▶ 继续运行';
+      m1State.angleDeg = Number(val);
+      updateM1Readouts();
+    }
+
+    function onM1FreqInput(val) {
+      m1State.freq = Number(val);
+      updateM1Readouts();
+    }
+
+    function setM1Poles(p) {
+      m1State.poles = p;
+      [1, 2, 3].forEach(idx => {
+        const btn = document.getElementById(`pole-btn-${idx}`);
+        if (idx === p) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+      updateM1Readouts();
+    }
+
+    function updateM1Readouts() {
+      document.getElementById('m1-deg-text').textContent = `${Math.round(m1State.angleDeg)}°`;
+      document.getElementById('m1-deg-slider').value = Math.round(m1State.angleDeg);
+      document.getElementById('m1-freq-text').textContent = `${m1State.freq} Hz`;
+      document.getElementById('m1-pole-text').textContent = `p = ${m1State.poles} (${m1State.poles * 2}极)`;
+      const syncRpm = Math.round((60 * m1State.freq) / m1State.poles);
+      document.getElementById('m1-rpm-val').textContent = syncRpm;
+
+      // 计算三相瞬时电流（考虑是否对调 L1/L2）
+      const rad = (m1State.angleDeg * Math.PI) / 180;
+      const iu = Math.cos(rad);
+      const iv = m1State.reversed ? Math.cos(rad + (2 * Math.PI) / 3) : Math.cos(rad - (2 * Math.PI) / 3);
+      const iw = m1State.reversed ? Math.cos(rad - (2 * Math.PI) / 3) : Math.cos(rad + (2 * Math.PI) / 3);
+
+      const fmt = v => (v >= 0 ? `+${v.toFixed(2)}` : v.toFixed(2));
+      document.getElementById('inst-u').textContent = fmt(iu);
+      document.getElementById('inst-v').textContent = fmt(iv);
+      document.getElementById('inst-w').textContent = fmt(iw);
+    }
+
+    // 自适应高分屏 Canvas 尺寸辅助
+    function fitCanvasDPR(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(240, Math.floor(rect.width));
+      const h = Math.max(180, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawWaveCanvas() {
+      const canvas = document.getElementById('canvas-wave');
+      const { ctx, w, h } = fitCanvasDPR(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 36, padR = 16, padT = 18, padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const midY = padT + plotH / 2;
+      const amp = plotH * 0.42;
+
+      // 背景网格与坐标轴
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, midY);
+      ctx.lineTo(w - padR, midY);
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, h - padB);
+      ctx.stroke();
+
+      // 刻度线 0°, 90°, 180°, 270°, 360°
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px monospace';
+      ctx.textAlign = 'center';
+      [0, 90, 180, 270, 360].forEach(deg => {
+        const x = padL + (deg / 360) * plotW;
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.3)';
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, h - padB);
+        ctx.stroke();
+        ctx.fillText(`${deg}°`, x, h - 8);
+      });
+
+      // 绘制三相正弦波
+      const phases = [
+        { color: '#facc15', shift: 0 },
+        { color: '#22c55e', shift: m1State.reversed ? (2 * Math.PI) / 3 : -(2 * Math.PI) / 3 },
+        { color: '#ef4444', shift: m1State.reversed ? -(2 * Math.PI) / 3 : (2 * Math.PI) / 3 }
+      ];
+
+      phases.forEach(ph => {
+        ctx.strokeStyle = ph.color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let px = 0; px <= plotW; px += 2) {
+          const rad = (px / plotW) * Math.PI * 2;
+          const y = midY - Math.cos(rad + ph.shift) * amp;
+          if (px === 0) ctx.moveTo(padL + px, y);
+          else ctx.lineTo(padL + px, y);
+        }
+        ctx.stroke();
+      });
+
+      // 当前电角度扫描游标线
+      const curX = padL + (m1State.angleDeg / 360) * plotW;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(curX, padT);
+      ctx.lineTo(curX, h - padB);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 在扫描线上标出三颗瞬时圆点
+      const curRad = (m1State.angleDeg * Math.PI) / 180;
+      phases.forEach(ph => {
+        const y = midY - Math.cos(curRad + ph.shift) * amp;
+        ctx.fillStyle = ph.color;
+        ctx.beginPath();
+        ctx.arc(curX, y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0b1120';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+    }
+
+    function drawStatorCanvas() {
+      const canvas = document.getElementById('canvas-stator');
+      const { ctx, w, h } = fitCanvasDPR(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const R = Math.min(w, h) * 0.39;
+
+      // 定子外铁芯环
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 16;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R + 8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R - 8, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 计算三相瞬时值
+      const rad = (m1State.angleDeg * Math.PI) / 180;
+      const iu = Math.cos(rad);
+      const iv = m1State.reversed ? Math.cos(rad + (2 * Math.PI) / 3) : Math.cos(rad - (2 * Math.PI) / 3);
+      const iw = m1State.reversed ? Math.cos(rad - (2 * Math.PI) / 3) : Math.cos(rad + (2 * Math.PI) / 3);
+
+      // 6 个绕组槽位（2极基模空间分布，互差 120° 机械角）
+      const slots = [
+        { label: 'U1', deg: -90, val: iu, color: '#facc15' },
+        { label: 'U2', deg: 90, val: -iu, color: '#facc15' },
+        { label: 'V1', deg: 30, val: iv, color: '#22c55e' },
+        { label: 'V2', deg: -150, val: -iv, color: '#22c55e' },
+        { label: 'W1', deg: 150, val: iw, color: '#ef4444' },
+        { label: 'W2', deg: -30, val: -iw, color: '#ef4444' }
+      ];
+
+      slots.forEach(s => {
+        const a = (s.deg * Math.PI) / 180;
+        const sx = cx + Math.cos(a) * R;
+        const sy = cy + Math.sin(a) * R;
+
+        // 槽圆
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 根据瞬时电流方向绘制 ⊙（流出）或 ⊕（流入）
+        const mag = Math.abs(s.val);
+        if (mag > 0.08) {
+          ctx.strokeStyle = s.color;
+          ctx.fillStyle = s.color;
+          ctx.lineWidth = 1.6;
+          if (s.val > 0) {
+            // ⊙
+            ctx.beginPath();
+            ctx.arc(sx, sy, 2.5 + mag * 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // ⊗
+            const d = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(sx - d, sy - d);
+            ctx.lineTo(sx + d, sy + d);
+            ctx.moveTo(sx + d, sy - d);
+            ctx.lineTo(sx - d, sy + d);
+            ctx.stroke();
+          }
+        }
+
+        // 外侧标签
+        const lx = cx + Math.cos(a) * (R + 22);
+        const ly = cy + Math.sin(a) * (R + 22);
+        ctx.fillStyle = s.color;
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(s.label, lx, ly);
+      });
+
+      // 绘制合成旋转磁场矢量（空间旋转角 = 机械角 / p）
+      const fieldAngle = ((m1State.reversed ? -m1State.angleDeg : m1State.angleDeg) / m1State.poles) * (Math.PI / 180);
+      const vecLen = R * 0.66;
+      const nx = cx + Math.cos(fieldAngle) * vecLen;
+      const ny = cy + Math.sin(fieldAngle) * vecLen;
+      const sx = cx - Math.cos(fieldAngle) * vecLen;
+      const sy = cy - Math.sin(fieldAngle) * vecLen;
+
+      // 磁感线椭圆示意
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(fieldAngle);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, vecLen * 0.85, vecLen * 0.42, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // N-S 主磁矢量轴
+      const grad = ctx.createLinearGradient(sx, sy, nx, ny);
+      grad.addColorStop(0, '#3b82f6');
+      grad.addColorStop(1, '#38bdf8');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(nx, ny);
+      ctx.stroke();
+
+      // 箭头头部 (N极)
+      const headLen = 12;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(nx, ny);
+      ctx.lineTo(nx - headLen * Math.cos(fieldAngle - 0.42), ny - headLen * Math.sin(fieldAngle - 0.42));
+      ctx.lineTo(nx - headLen * Math.cos(fieldAngle + 0.42), ny - headLen * Math.sin(fieldAngle + 0.42));
+      ctx.closePath();
+      ctx.fill();
+
+      // N 与 S 徽标
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.arc(nx + Math.cos(fieldAngle) * 12, ny + Math.sin(fieldAngle) * 12, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0b1120';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText('N', nx + Math.cos(fieldAngle) * 12, ny + Math.sin(fieldAngle) * 12);
+
+      ctx.fillStyle = '#6366f1';
+      ctx.beginPath();
+      ctx.arc(sx - Math.cos(fieldAngle) * 12, sy - Math.sin(fieldAngle) * 12, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText('S', sx - Math.cos(fieldAngle) * 12, sy - Math.sin(fieldAngle) * 12);
+
+      // 中心轴点
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* =========================================================================
+       模块二：双子实验室（A: 异步鼠笼感应 vs B: 同步磁极锁定）
+       ========================================================================= */
+    const twinState = {
+      fieldAngle: 0,        // 公共基准旋转磁场角度（弧度）
+      // 异步电机状态
+      asyncLoad: 40,        // 5 ~ 100
+      asyncRotorAngle: 0,
+      asyncSlip: 0.04,      // 转差率 s
+      asyncForceSync: false,// 灵魂实验：强行令 n = n1
+      asyncForceTimer: 0,
+      // 同步电机状态
+      syncLoad: 35,         // 0 ~ 105 (>92 失步)
+      syncRotorAngle: 0,
+      syncDeltaDeg: 28,     // 功角 δ
+      syncLostStep: false,  // 是否过载失步
+      syncDirectStart: false// 是否演示工频直接启动抖动
+    };
+
+    function onAsyncLoadInput(val) {
+      twinState.asyncLoad = Number(val);
+      twinState.asyncForceSync = false;
+      updateTwinUI();
+    }
+
+    function triggerForceSyncExperiment() {
+      twinState.asyncForceSync = true;
+      twinState.asyncForceTimer = 2.6; // 持续 2.6 秒演示强行同步后的失力掉速
+      updateTwinUI();
+    }
+
+    function resetAsyncLab() {
+      twinState.asyncLoad = 40;
+      twinState.asyncForceSync = false;
+      document.getElementById('async-load-slider').value = 40;
+      updateTwinUI();
+    }
+
+    function onSyncLoadInput(val) {
+      twinState.syncLoad = Number(val);
+      twinState.syncDirectStart = false;
+      twinState.syncLostStep = twinState.syncLoad > 92;
+      updateTwinUI();
+    }
+
+    function triggerSyncDirectStartDemo() {
+      twinState.syncDirectStart = true;
+      twinState.syncLostStep = false;
+      updateTwinUI();
+    }
+
+    function resetSyncLab() {
+      twinState.syncLoad = 35;
+      twinState.syncDirectStart = false;
+      twinState.syncLostStep = false;
+      document.getElementById('sync-load-slider').value = 35;
+      updateTwinUI();
+    }
+
+    function updateTwinUI() {
+      // 1. 更新异步电机 UI
+      const aBadge = document.getElementById('async-status-badge');
+      const aLoadLbl = document.getElementById('async-load-label');
+      const aNVal = document.getElementById('async-n-val');
+      const aSVal = document.getElementById('async-s-val');
+      const aCutSub = document.getElementById('async-cut-sub');
+      const aTorqueVal = document.getElementById('async-torque-val');
+      const aNarr = document.getElementById('async-narration');
+
+      if (twinState.asyncForceSync) {
+        aBadge.textContent = '⚠️ 灵魂实验：强行令 n = n₁ (零转差)';
+        aBadge.style.background = 'rgba(244, 63, 94, 0.22)';
+        aBadge.style.color = '#fda4af';
+        aBadge.style.borderColor = 'rgba(244, 63, 94, 0.6)';
+        aNVal.textContent = '1500 → 掉速';
+        aSVal.textContent = '0.0 %';
+        aCutSub.textContent = '相对静止！停止切割 ✕';
+        aCutSub.style.color = '#f43f5e';
+        aTorqueVal.textContent = '0.00 Tn (归零)';
+        aNarr.innerHTML = `<strong style="color: #fda4af;">🚨 实验现象揭晓：</strong> 当我们强行让转子转速等于磁场转速（<strong>n = n₁ = 1500 rpm</strong>）时，转子导条与磁场相对静止，<strong>不再切割磁感线 → 感应电流瞬间归零 → 电磁转矩归零！</strong> 在机械阻力下转子立刻减速掉速，直到重新拉开速度差才会恢复驱动力！`;
+      } else {
+        // 根据负载映射转差率 s (0.004 ~ 1.0)
+        let s;
+        if (twinState.asyncLoad >= 98) {
+          s = 1.0; // 堵转
+        } else {
+          s = 0.004 + Math.pow(twinState.asyncLoad / 100, 1.35) * 0.095;
+        }
+        twinState.asyncSlip = s;
+        const n = Math.round(1500 * (1 - s));
+        const torqueRatio = twinState.asyncLoad >= 98 ? '2.20 Tn (堵转大电流)' : `${(twinState.asyncLoad / 40).toFixed(2)} Tn`;
+
+        aBadge.textContent = s >= 1 ? '🛑 机械堵转 (s = 100%)' : '正常异步运行 · n < n₁';
+        aBadge.style.background = s >= 1 ? 'rgba(244, 63, 94, 0.2)' : 'rgba(245, 158, 11, 0.18)';
+        aBadge.style.color = s >= 1 ? '#fda4af' : '#fcd34d';
+        aBadge.style.borderColor = s >= 1 ? 'rgba(244, 63, 94, 0.5)' : 'rgba(245, 158, 11, 0.5)';
+
+        aLoadLbl.textContent = s >= 1 ? '极端堵转卡死' : `负载率 ${Math.round((twinState.asyncLoad / 40) * 100)}%`;
+        aNVal.textContent = `${n} rpm`;
+        aSVal.textContent = `${(s * 100).toFixed(1)} %`;
+        aCutSub.textContent = `每分钟被超车 ${1500 - n} 圈 ✓`;
+        aCutSub.style.color = '#34d399';
+        aTorqueVal.textContent = torqueRatio;
+
+        aNarr.innerHTML = `<strong>因果链闭环：</strong> 磁场（1500 rpm）比鼠笼转子（<strong>${n} rpm</strong>）每分钟快了 <strong>${1500 - n} 圈</strong> → 导条切割磁感线产生感应电流 → 电流越大，电磁转矩（<strong>${torqueRatio}</strong>）越强，刚好平衡当前机械负载！`;
+      }
+
+      // 2. 更新同步电机 UI
+      const sBadge = document.getElementById('sync-status-badge');
+      const sLoadLbl = document.getElementById('sync-load-label');
+      const sNVal = document.getElementById('sync-n-val');
+      const sAngleVal = document.getElementById('sync-angle-val');
+      const sLockSub = document.getElementById('sync-lock-sub');
+      const sStartVal = document.getElementById('sync-start-val');
+      const sNarr = document.getElementById('sync-narration');
+
+      if (twinState.syncDirectStart) {
+        sBadge.textContent = '⚠️ 无法自启动：原地高频抖动';
+        sBadge.style.background = 'rgba(244, 63, 94, 0.22)';
+        sBadge.style.color = '#fda4af';
+        sBadge.style.borderColor = 'rgba(244, 63, 94, 0.6)';
+        sLoadLbl.textContent = '工频 50Hz 直接合闸测试';
+        sNVal.textContent = '0 rpm (剧烈抖动)';
+        sAngleVal.textContent = '磁极交替推拉';
+        sLockSub.textContent = '转子惯性跟不上 ✕';
+        sLockSub.style.color = '#f43f5e';
+        sStartVal.textContent = '必须变频软启';
+        sNarr.innerHTML = `<strong style="color: #fda4af;">为什么同步电机不能直接接工频自启动？</strong> 50Hz 旋转磁场一通电就以 <strong>1500 转/分</strong> 狂奔。前 0.01 秒定子 S 极吸引转子 N 极向前；还没等笨重的转子动起来，后 0.01 秒定子变成了 N 极又把转子往回推！结果转子在原地正反震颤无法启动，必须靠<strong>变频器从 0Hz 慢慢加速</strong>拖动。`;
+      } else if (twinState.syncLostStep) {
+        sBadge.textContent = '🚨 过载失步（磁力锁崩断！）';
+        sBadge.style.background = 'rgba(244, 63, 94, 0.22)';
+        sBadge.style.color = '#fda4af';
+        sBadge.style.borderColor = 'rgba(244, 63, 94, 0.6)';
+        sLoadLbl.textContent = '超过临界转矩 (δ > 90°)';
+        sNVal.textContent = '失速震荡！';
+        sAngleVal.textContent = 'δ > 90° (脱扣)';
+        sLockSub.textContent = '磁力弹簧拉断 ✕';
+        sLockSub.style.color = '#f43f5e';
+        sStartVal.textContent = '保护停机';
+        sNarr.innerHTML = `<strong style="color: #fda4af;">🚨 发生“失步”现象：</strong> 当外加负载超过同步电机的最大电磁转矩（功角 <strong>δ &gt; 90°</strong>）时，定子磁场与转子磁极之间的“无形磁力弹簧”被彻底拉断！定子磁场独自飞转，转子失去同步并发生剧烈电流冲击，必须立即停机重新牵入同步。`;
+      } else {
+        const delta = Math.round((twinState.syncLoad / 92) * 85);
+        twinState.syncDeltaDeg = delta;
+        sBadge.textContent = '磁极锁定同步 · n = n₁';
+        sBadge.style.background = 'rgba(16, 185, 129, 0.18)';
+        sBadge.style.color = '#6ee7b7';
+        sBadge.style.borderColor = 'rgba(16, 185, 129, 0.5)';
+        sLoadLbl.textContent = `负载 ${Math.round((twinState.syncLoad / 35) * 100)}% (功角 δ = ${delta}°)`;
+        sNVal.textContent = '1500 rpm';
+        sAngleVal.textContent = `s=0 | δ=${delta}°`;
+        sLockSub.textContent = '异性磁极死锁 ✓';
+        sLockSub.style.color = '#34d399';
+        sStartVal.textContent = '变频闭环运行';
+        sNarr.innerHTML = `<strong>磁吸锁定原理：</strong> 无论负载怎么变化，转子转速<strong>纹丝不动严格保持 1500 rpm（转差率 s = 0）</strong>！负载增大时，转子磁极只是相对定子磁场向后拉开了一个 <strong>功角 δ = ${delta}°</strong>（就像拉长弹簧产生更大拉力），保持完美同步运转。`;
+      }
+    }
+
+    function drawAsyncCanvas() {
+      const canvas = document.getElementById('canvas-async');
+      const { ctx, w, h } = fitCanvasDPR(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const outerR = Math.min(w, h) * 0.41;
+      const rotorR = outerR * 0.64;
+
+      // 1. 外圈旋转磁场光环与 N/S 磁极
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const fa = twinState.fieldAngle;
+      // 磁场光弧
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, fa - 0.55, fa + 0.55);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, fa + Math.PI - 0.55, fa + Math.PI + 0.55);
+      ctx.stroke();
+
+      // 外圈旋转磁极标牌 N / S
+      const nx = cx + Math.cos(fa) * outerR;
+      const ny = cy + Math.sin(fa) * outerR;
+      const sx = cx - Math.cos(fa) * outerR;
+      const sy = cy - Math.sin(fa) * outerR;
+
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.arc(nx, ny, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0b1120';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('N₁', nx, ny);
+
+      ctx.fillStyle = '#6366f1';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText('S₁', sx, sy);
+
+      // 2. 内圈鼠笼转子本体
+      const ra = twinState.asyncRotorAngle;
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rotorR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 转子参考指针（方便肉眼对比转子比外圈 N₁ 慢）
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(ra) * (rotorR - 14), cy + Math.sin(ra) * (rotorR - 14));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 12 根鼠笼导条（根据相对磁极位置 + 转差率大小发光，体现感应电流强弱！）
+      const numBars = 12;
+      const slipIntensity = twinState.asyncForceSync ? 0 : Math.min(1, 0.25 + twinState.asyncSlip * 7.5);
+
+      for (let i = 0; i < numBars; i++) {
+        const barAngle = ra + (i * Math.PI * 2) / numBars;
+        const bx = cx + Math.cos(barAngle) * (rotorR - 10);
+        const by = cy + Math.sin(barAngle) * (rotorR - 10);
+
+        // 导条处磁场密度 cos(barAngle - fa)
+        const fluxDensity = Math.cos(barAngle - fa);
+        const currentMag = Math.abs(fluxDensity) * slipIntensity;
+
+        ctx.fillStyle = currentMag > 0.15
+          ? `rgba(245, 158, 11, ${0.25 + currentMag * 0.75})`
+          : '#475569';
+        ctx.beginPath();
+        ctx.arc(bx, by, 5 + currentMag * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (currentMag > 0.45) {
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+      }
+
+      // 中心转轴与文字
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('鼠笼转子', cx, cy - 4);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px monospace';
+      ctx.fillText(twinState.asyncForceSync ? 'n = n₁ (无力)' : 'n < n₁', cx, cy + 10);
+    }
+
+    function drawSyncCanvas() {
+      const canvas = document.getElementById('canvas-sync');
+      const { ctx, w, h } = fitCanvasDPR(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const outerR = Math.min(w, h) * 0.41;
+      const rotorR = outerR * 0.62;
+
+      // 1. 外圈定子旋转磁场
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const fa = twinState.fieldAngle;
+      const nx = cx + Math.cos(fa) * outerR;
+      const ny = cy + Math.sin(fa) * outerR;
+      const sx = cx - Math.cos(fa) * outerR;
+      const sy = cy - Math.sin(fa) * outerR;
+
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.arc(nx, ny, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0b1120';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('N₁', nx, ny);
+
+      ctx.fillStyle = '#6366f1';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText('S₁', sx, sy);
+
+      // 2. 计算同步转子角度（异性磁极互吸：定子 N₁ 对应转子 S 极，再滞后一个功角 δ）
+      let ra;
+      if (twinState.syncDirectStart) {
+        // 原地高频小幅震颤
+        ra = Math.sin(performance.now() * 0.045) * 0.14;
+      } else if (twinState.syncLostStep) {
+        ra = twinState.syncRotorAngle;
+      } else {
+        const deltaRad = (twinState.syncDeltaDeg * Math.PI) / 180;
+        // 定子 N₁ 在 fa，转子 S 极被吸在 fa - deltaRad 处，因此转子 N 极在 fa + PI - deltaRad
+        ra = fa + Math.PI - deltaRad;
+      }
+
+      // 绘制“无形磁力弹簧”连线（外圈 N₁ 与 转子 S 极之间）
+      const rotorSx = cx - Math.cos(ra) * rotorR;
+      const rotorSy = cy - Math.sin(ra) * rotorR;
+      const rotorNx = cx + Math.cos(ra) * rotorR;
+      const rotorNy = cy + Math.sin(ra) * rotorR;
+
+      if (!twinState.syncLostStep && !twinState.syncDirectStart) {
+        ctx.strokeStyle = twinState.syncDeltaDeg > 65 ? '#f59e0b' : '#10b981';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(nx, ny);
+        ctx.lineTo(rotorSx, rotorSy);
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(rotorNx, rotorNy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 3. 绘制自带永磁体 N / S 极的转子
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(ra);
+
+      // 转子底盘
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = twinState.syncLostStep ? '#f43f5e' : '#10b981';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, rotorR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 永磁体长条磁极（右半 N 极红，左半 S 极蓝）
+      const magW = rotorR * 1.65;
+      const magH = 34;
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(0, -magH / 2, magW / 2, magH);
+      ctx.fillStyle = '#3b82f6';
+      ctx.fillRect(-magW / 2, -magH / 2, magW / 2, magH);
+
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-magW / 2, -magH / 2, magW, magH);
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText('N', magW * 0.28, 0);
+      ctx.fillText('S', -magW * 0.28, 0);
+
+      ctx.restore();
+
+      // 中心轴
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    /* =========================================================================
+       主动画循环（驱动模块一与模块二平滑物理帧）
+       ========================================================================= */
+    function mainLoop(now) {
+      const dt = Math.min(0.05, (now - m1State.lastTime) / 1000);
+      m1State.lastTime = now;
+
+      // 1. 模块一波形与磁场推进
+      if (m1State.playing) {
+        // 视觉友好角速度：频率越高转得越快
+        const degPerSec = (m1State.freq / 50) * 140;
+        m1State.angleDeg = (m1State.angleDeg + degPerSec * dt) % 360;
+        updateM1Readouts();
+      }
+      drawWaveCanvas();
+      drawStatorCanvas();
+
+      // 2. 模块二双子实验台推进（基准角速度 1.8 rad/s）
+      const baseOmega = 1.8;
+      twinState.fieldAngle = (twinState.fieldAngle + baseOmega * dt) % (Math.PI * 2);
+
+      // 异步转子推进
+      if (twinState.asyncForceSync) {
+        twinState.asyncForceTimer -= dt;
+        // 前 1.1 秒强行同步，后 1.5 秒失力明显掉速
+        if (twinState.asyncForceTimer > 1.5) {
+          twinState.asyncRotorAngle = twinState.fieldAngle;
+        } else {
+          twinState.asyncRotorAngle = (twinState.asyncRotorAngle + baseOmega * 0.45 * dt) % (Math.PI * 2);
+        }
+        if (twinState.asyncForceTimer <= 0) {
+          twinState.asyncForceSync = false;
+          updateTwinUI();
+        }
+      } else {
+        // 放大视觉转速差，让肉眼能明显看出内圈鼠笼被外圈 N1 慢慢超越
+        const visualSlip = twinState.asyncSlip >= 1 ? 1.0 : Math.min(0.65, 0.08 + twinState.asyncSlip * 4.2);
+        twinState.asyncRotorAngle = (twinState.asyncRotorAngle + baseOmega * (1 - visualSlip) * dt) % (Math.PI * 2);
+      }
+
+      // 同步失步滑行推进
+      if (twinState.syncLostStep) {
+        twinState.syncRotorAngle = (twinState.syncRotorAngle + baseOmega * 0.25 * dt) % (Math.PI * 2);
+      }
+
+      drawAsyncCanvas();
+      drawSyncCanvas();
+
+      requestAnimationFrame(mainLoop);
+    }
+
+    /* =========================================================================
+       模块四：5道交互随堂自测
+       ========================================================================= */
+    const QUIZ_DATA = [
+      {
+        q: '1. 一台铭牌标注为 50Hz、4极（p=2对极）的三相异步电动机，它的同步转速 n₁ 和实际额定转速 n 最可能是多少？',
+        options: [
+          'A. 同步转速 3000 r/min，实际额定转速 3000 r/min',
+          'B. 同步转速 1500 r/min，实际额定转速 1440 r/min',
+          'C. 同步转速 1500 r/min，实际额定转速 1560 r/min'
+        ],
+        answer: 1,
+        explain: '解析：根据公式 n₁ = 60f / p = 60×50 / 2 = 1500 r/min。因为它是“异步”电动机，转子必须略慢于旋转磁场才能切割磁感线产生转矩，所以额定转速约为 1440 r/min（转差率约 4%）。'
+      },
+      {
+        q: '2. 为什么三相异步电动机的转子转速 n 永远不能等于定子旋转磁场转速 n₁？',
+        options: [
+          'A. 因为轴承摩擦力太大，转子永远达不到那么高速度',
+          'B. 一旦 n = n₁，转子导条与磁场相对静止，不再切割磁感线，感应电流和驱动转矩会瞬间归零',
+          'C. 因为电源电压不够高，加到 660V 就能同步了'
+        ],
+        answer: 1,
+        explain: '解析：异步电机的动力全靠法拉第电磁感应——“相对运动切割磁感线”。没有转速差就没有感应电流，就没有安培力。'
+      },
+      {
+        q: '3. 在 EPLAN 电路图中，如果我们想让一台三相异步电动机反转，最简单的做法是什么？',
+        options: [
+          'A. 任意对调接入电机定子的两根电源线相序（例如对调 L1 和 L2）',
+          'B. 把三根电源线同时顺时针换一个接线柱',
+          'C. 把电源频率从 50Hz 改成 60Hz'
+        ],
+        answer: 0,
+        explain: '解析：在模块一实验中我们验证过，只要对调任意两相电源线（如 L1 ↔ L2），三相交流电达峰顺序就会逆转，合成旋转磁场方向立刻反转，电机随之反转！'
+      },
+      {
+        q: '4. 三相同步电动机与三相异步电动机最根本的结构与原理区别在于哪里？',
+        options: [
+          'A. 同步电机定子通直流电，异步电机定子通交流电',
+          'B. 同步电机转子自带固定磁极（永磁体或直流励磁），靠异性磁极死锁，转速严格等于 n₁',
+          'C. 同步电机只能用在低速场合，不能高速旋转'
+        ],
+        answer: 1,
+        explain: '解析：两者的定子原理完全相同（都通三相交流电产生旋转磁场）；区别在于同步电机的转子本身就是一块磁铁，与定子磁场“磁吸锁定”，因此 s = 0，n = n₁。'
+      },
+      {
+        q: '5. 工厂里的工业机器人伺服电机、新能源汽车驱动电机，绝大多数属于哪一种电机？',
+        options: [
+          'A. 三相鼠笼式异步电动机（直接接接触器）',
+          'B. 永磁三相同步电动机（配合伺服/变频驱动器闭环控制）',
+          'C. 单相电容启动电动机'
+        ],
+        answer: 1,
+        explain: '解析：永磁同步电机具有转差率为零（控制极其精准）、功率密度高、全速域高效率的优点，配合驱动器从 0Hz 软启动，是伺服系统与新能源车的主流核心。'
+      }
+    ];
+
+    const quizAnswered = new Array(QUIZ_DATA.length).fill(null);
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = QUIZ_DATA.map((item, qIdx) => `
+        <div class="quiz-card">
+          <div class="quiz-q">${item.q}</div>
+          <div class="quiz-options">
+            ${item.options.map((optText, oIdx) => `
+              <button class="quiz-opt" id="q-${qIdx}-opt-${oIdx}" onclick="submitQuiz(${qIdx}, ${oIdx})">
+                ${optText}
+              </button>
+            `).join('')}
+          </div>
+          <div class="quiz-feedback" id="q-${qIdx}-fb">${item.explain}</div>
+        </div>
+      `).join('');
+    }
+
+    function submitQuiz(qIdx, oIdx) {
+      if (quizAnswered[qIdx] !== null) return;
+      quizAnswered[qIdx] = oIdx;
+      const correctIdx = QUIZ_DATA[qIdx].answer;
+
+      QUIZ_DATA[qIdx].options.forEach((_, idx) => {
+        const btn = document.getElementById(`q-${qIdx}-opt-${idx}`);
+        btn.disabled = true;
+        if (idx === correctIdx) btn.classList.add('correct');
+        else if (idx === oIdx) btn.classList.add('wrong');
+      });
+
+      document.getElementById(`q-${qIdx}-fb`).classList.add('show');
+
+      const score = quizAnswered.reduce((acc, ans, idx) => acc + (ans === QUIZ_DATA[idx].answer ? 1 : 0), 0);
+      document.getElementById('quiz-score-pill').textContent = `当前得分：${score} / ${QUIZ_DATA.length}`;
+    }
+
+    // 初始化启动
+    window.addEventListener('DOMContentLoaded', () => {
+      updateM1Readouts();
+      updateTwinUI();
+      renderQuiz();
+      requestAnimationFrame(mainLoop);
+    });
+  </script>
+</body>
+</html>

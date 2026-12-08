@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三相异步电动机星三角（Y-Δ）降压启动原理与电路交互实验室</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cad: {
+              bg: '#0b1120',
+              panel: '#111827',
+              card: '#1e293b',
+              border: '#334155',
+              star: '#f59e0b',
+              delta: '#06b6d4',
+              fault: '#ef4444',
+              ok: '#10b981'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+
+    /* 工程图纸网格背景 */
+    .cad-grid {
+      background-color: #0c1322;
+      background-image: 
+        linear-gradient(to right, rgba(51, 65, 85, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(51, 65, 85, 0.22) 1px, transparent 1px),
+        linear-gradient(to right, rgba(51, 65, 85, 0.42) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(51, 65, 85, 0.42) 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    }
+
+    /* 电流流动虚线动画 */
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .wire-flow-star {
+      stroke: #fbbf24;
+      stroke-dasharray: 6 6;
+      animation: flowDash 0.7s linear infinite;
+      filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.65));
+    }
+    .wire-flow-delta {
+      stroke: #22d3ee;
+      stroke-dasharray: 6 6;
+      animation: flowDash 0.45s linear infinite;
+      filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.75));
+    }
+    .wire-flow-ctrl {
+      stroke: #34d399;
+      stroke-dasharray: 5 5;
+      animation: flowDash 0.6s linear infinite;
+      filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.6));
+    }
+    .wire-flow-fault {
+      stroke: #ef4444;
+      stroke-dasharray: 6 4;
+      animation: flowDash 0.25s linear infinite;
+      filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9));
+    }
+    .wire-dead {
+      stroke: #475569;
+      transition: stroke 0.25s ease;
+    }
+    .wire-live-static {
+      stroke: #f87171;
+    }
+
+    /* 元件高亮光环 */
+    .comp-highlight {
+      filter: drop-shadow(0 0 10px #a855f7) drop-shadow(0 0 4px #e879f9);
+    }
+
+    /* 触点开合平滑过渡 */
+    .contact-blade {
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.2s ease;
+      transform-box: fill-box;
+    }
+
+    /* 电机转子旋转 */
+    @keyframes spinRotor {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .rotor-spin {
+      transform-origin: 50% 50%;
+      animation: spinRotor var(--spin-duration, 0s) linear infinite;
+    }
+
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- 顶部导航与学习概览 -->
+  <header class="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 via-orange-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 text-slate-950 font-bold text-lg">
+          Y-Δ
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-white tracking-tight">三相异步电动机 · 星三角降压启动交互实验室</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">IEC 电气制图标准</span>
+          </div>
+          <p class="text-xs text-slate-400">专为电气小白与 EPLAN 学习者打造 · 搞懂 3 个 KM + 1 个 KT + 1 个 FR 到底在忙什么</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-2 text-xs sm:text-sm">
+        <a href="#sec-principle" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition">1. 核心原理</a>
+        <a href="#sec-roster" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition">2. 元件点名册</a>
+        <a href="#sec-simulator" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-medium shadow-md shadow-cyan-600/20 transition">3. 交互电路仿真</a>
+        <a href="#sec-pitfalls" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition">4. 新手必看坑点</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-8">
+
+    <!-- 第一部分：核心原理与直观对比 -->
+    <section id="sec-principle" class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-amber-400">STEP 01 · 底层物理直觉</span>
+          <h2 class="text-xl font-bold text-white mt-0.5">为什么大电机不能直接合闸？星形（Y）和三角形（Δ）差在哪？</h2>
+        </div>
+        <span class="text-xs px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30">核心口诀：先接成 Y 降压启动，转速起来再切换 Δ 全压运行</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5">
+        <!-- 左侧：大白话痛点 + 1/3定量推导 -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="rounded-xl bg-slate-800/60 border border-slate-700/70 p-4">
+            <h3 class="text-sm font-bold text-rose-400 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+              直接全压启动的“三大灾难”
+            </h3>
+            <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+              三相异步电动机在静止刚通电瞬间，转子还没转起来，切割磁感线产生的反电动势为零，此时电机就像一个<strong>纯电阻极小的“准短路”负载</strong>。直接加 380V 全压启动，瞬间电流高达额定电流的 <span class="text-rose-300 font-bold font-mono">4 ~ 7 倍</span>：
+            </p>
+            <ul class="mt-2.5 space-y-1.5 text-xs sm:text-sm text-slate-300">
+              <li class="flex items-start gap-2"><span class="text-rose-400 font-bold">①</span> <span><strong>电网电压猛跌</strong>：同车间照明灯闪烁、其他精密设备或 PLC 欠压重启；</span></li>
+              <li class="flex items-start gap-2"><span class="text-rose-400 font-bold">②</span> <span><strong>开关误跳闸</strong>：空开/断路器以为发生短路直接跳闸；</span></li>
+              <li class="flex items-start gap-2"><span class="text-rose-400 font-bold">③</span> <span><strong>线圈绝缘老化</strong>：超大电流产生的电动力冲击和焦耳热（$I^2Rt$）损伤绕组。</span></li>
+            </ul>
+          </div>
+
+          <!-- 1/3 定量关系卡片 -->
+          <div class="rounded-xl bg-gradient-to-br from-slate-800/90 to-slate-900 border border-cyan-500/30 p-4">
+            <h3 class="text-sm font-bold text-cyan-300 flex items-center justify-between">
+              <span>为什么星形启动电流能降到原来的 1/3？</span>
+              <span class="font-mono text-xs bg-cyan-950 text-cyan-300 px-2 py-0.5 rounded border border-cyan-700/50">核心公式</span>
+            </h3>
+            <div class="grid grid-cols-3 gap-2.5 mt-3 text-center">
+              <div class="rounded-lg bg-slate-950/80 p-2.5 border border-slate-800">
+                <div class="text-xs text-slate-400">单相绕组电压</div>
+                <div class="text-base sm:text-lg font-bold font-mono text-amber-400 mt-1">1 / √3</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">220V vs 380V</div>
+              </div>
+              <div class="rounded-lg bg-slate-950/80 p-2.5 border border-slate-800">
+                <div class="text-xs text-slate-400">电源线电流 $I_{st}$</div>
+                <div class="text-base sm:text-lg font-bold font-mono text-emerald-400 mt-1">1 / 3</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">$I_Y = \frac{1}{3} I_\Delta$</div>
+              </div>
+              <div class="rounded-lg bg-slate-950/80 p-2.5 border border-slate-800">
+                <div class="text-xs text-slate-400">启动转矩 $T_{st}$</div>
+                <div class="text-base sm:text-lg font-bold font-mono text-purple-400 mt-1">1 / 3</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">$T_Y = \frac{1}{3} T_\Delta$</div>
+              </div>
+            </div>
+            <p class="text-xs text-slate-400 mt-3 leading-relaxed">
+              💡 <strong>适用前提（考试/工程必考）</strong>：<br/>
+              1. 电机正常运行时必须是<strong>三角形（Δ）接法</strong>（通常 4kW 及以上三相电机）；<br/>
+              2. 因为启动转矩也降到了 <span class="text-amber-300 font-semibold">1/3（力气变小）</span>，所以只适合<strong>空载或轻载启动</strong>的设备（如离心风机、水泵、空压机卸载启动）。
+            </p>
+          </div>
+        </div>
+
+        <!-- 右侧：六端子绕组 Y vs Δ 交互图解 -->
+        <div class="lg:col-span-7 rounded-xl bg-slate-950/80 border border-slate-800 p-4 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">电机定子 6 个接线柱的两种接法对比（点击切换体验）</h3>
+              <p class="text-xs text-slate-400">电机内部有 3 组独立线圈：U相(U1-U2)、V相(V1-V2)、W相(W1-W2)</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-700">
+              <button id="btn-compare-y" onclick="setWindingCompare('Y')" class="px-3 py-1 rounded-md text-xs font-semibold bg-amber-500 text-slate-950 transition">
+                星形 (Y) · 启动降压
+              </button>
+              <button id="btn-compare-d" onclick="setWindingCompare('D')" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition">
+                三角形 (Δ) · 全压运行
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <!-- SVG 绕组拓扑图 -->
+            <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 flex items-center justify-center">
+              <svg id="winding-svg" viewBox="0 0 340 230" class="w-full max-w-[340px] h-auto">
+                <!-- 电源进线 L1 L2 L3 -->
+                <text x="28" y="25" fill="#f87171" font-size="12" font-family="JetBrains Mono" font-weight="bold">L1</text>
+                <text x="163" y="25" fill="#fbbf24" font-size="12" font-family="JetBrains Mono" font-weight="bold">L2</text>
+                <text x="298" y="25" fill="#60a5fa" font-size="12" font-family="JetBrains Mono" font-weight="bold">L3</text>
+
+                <!-- 进线导线 -->
+                <line x1="35" y1="32" x2="35" y2="65" stroke="#f87171" stroke-width="2.5"/>
+                <line x1="170" y1="32" x2="170" y2="65" stroke="#fbbf24" stroke-width="2.5"/>
+                <line x1="305" y1="32" x2="305" y2="65" stroke="#60a5fa" stroke-width="2.5"/>
+
+                <!-- 星形模式组 (Y) -->
+                <g id="group-winding-y">
+                  <!-- 三个线圈呈 Y 形汇聚到中心点 (170, 145) -->
+                  <line x1="35" y1="65" x2="90" y2="98" stroke="#f59e0b" stroke-width="3"/>
+                  <rect x="85" y="92" width="46" height="16" rx="4" transform="rotate(30 85 92)" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+                  <line x1="125" y1="120" x2="170" y2="145" stroke="#f59e0b" stroke-width="3"/>
+
+                  <line x1="170" y1="65" x2="170" y2="85" stroke="#f59e0b" stroke-width="3"/>
+                  <rect x="162" y="85" width="16" height="42" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+                  <line x1="170" y1="127" x2="170" y2="145" stroke="#f59e0b" stroke-width="3"/>
+
+                  <line x1="305" y1="65" x2="250" y2="98" stroke="#f59e0b" stroke-width="3"/>
+                  <rect x="215" y="114" width="46" height="16" rx="4" transform="rotate(-30 215 114)" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+                  <line x1="215" y1="120" x2="170" y2="145" stroke="#f59e0b" stroke-width="3"/>
+
+                  <!-- 中性短接点 -->
+                  <circle cx="170" cy="145" r="7" fill="#f59e0b"/>
+                  <text x="170" y="168" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="bold">U2-V2-W2 被 KM2 短接成中性点</text>
+                  <text x="170" y="186" text-anchor="middle" fill="#94a3b8" font-size="11">任意两相之间(380V)串联了两个线圈</text>
+                  <text x="170" y="204" text-anchor="middle" fill="#34d399" font-size="12" font-weight="bold">单个线圈仅承受：380V ÷ √3 = 220V</text>
+
+                  <!-- 端子标注 -->
+                  <circle cx="35" cy="65" r="4" fill="#fff"/><text x="20" y="62" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono">U1</text>
+                  <circle cx="170" cy="65" r="4" fill="#fff"/><text x="180" y="62" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono">V1</text>
+                  <circle cx="305" cy="65" r="4" fill="#fff"/><text x="312" y="62" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono">W1</text>
+                </g>
+
+                <!-- 三角形模式组 (Δ) -->
+                <g id="group-winding-d" class="hidden">
+                  <!-- 连接线到三角形顶点 -->
+                  <line x1="35" y1="65" x2="95" y2="65" stroke="#06b6d4" stroke-width="2.5"/>
+                  <line x1="305" y1="65" x2="245" y2="65" stroke="#06b6d4" stroke-width="2.5"/>
+                  <line x1="170" y1="65" x2="170" y2="165" stroke="#06b6d4" stroke-width="2.5" stroke-dasharray="4 3"/>
+
+                  <!-- 三角形三边 -->
+                  <!-- 顶边 U1-U2(接V1) -->
+                  <line x1="95" y1="65" x2="245" y2="65" stroke="#06b6d4" stroke-width="3"/>
+                  <rect x="145" y="57" width="50" height="16" rx="4" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+                  <!-- 左斜边 W2(接U1)-W1 -->
+                  <line x1="95" y1="65" x2="170" y2="165" stroke="#06b6d4" stroke-width="3"/>
+                  <rect x="108" y="102" width="46" height="16" rx="4" transform="rotate(53 108 102)" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+                  <!-- 右斜边 V1-V2(接W1) -->
+                  <line x1="245" y1="65" x2="170" y2="165" stroke="#06b6d4" stroke-width="3"/>
+                  <rect x="196" y="135" width="46" height="16" rx="4" transform="rotate(-53 196 135)" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+
+                  <!-- 三个顶点 -->
+                  <circle cx="95" cy="65" r="5" fill="#22d3ee"/>
+                  <circle cx="245" cy="65" r="5" fill="#22d3ee"/>
+                  <circle cx="170" cy="165" r="5" fill="#22d3ee"/>
+
+                  <text x="65" y="54" fill="#e2e8f0" font-size="10" font-family="JetBrains Mono">U1+W2</text>
+                  <text x="235" y="54" fill="#e2e8f0" font-size="10" font-family="JetBrains Mono">V1+U2</text>
+                  <text x="170" y="182" text-anchor="middle" fill="#e2e8f0" font-size="10" font-family="JetBrains Mono">W1+V2</text>
+                  <text x="170" y="202" text-anchor="middle" fill="#22d3ee" font-size="12" font-weight="bold">每个线圈直接跨接在两根火线间 = 380V</text>
+                  <text x="170" y="218" text-anchor="middle" fill="#94a3b8" font-size="11">KM3 吸合完成首尾闭环，电机输出 100% 额定功率</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- 解释卡片 -->
+            <div id="winding-explain-card" class="rounded-xl bg-slate-900/70 border border-amber-500/30 p-4 space-y-2.5">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold">
+                当前查看：星形（Y）降压接法
+              </div>
+              <h4 class="text-base font-bold text-white">像“两个人分担 380V 电压”</h4>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                在启动阶段，<strong>KM1</strong> 把 L1、L2、L3 接到线圈头部（U1、V1、W1），同时 <strong>KM2</strong> 吸合，把线圈尾部（U2、V2、W2）用铜排短接在一起。
+              </p>
+              <div class="rounded-lg bg-slate-950 p-3 text-xs space-y-1 text-slate-300 border border-slate-800">
+                <div>• <strong>电压变化</strong>：每相线圈只分到 <span class="text-amber-400 font-mono font-bold">220V</span>（降为 57.7%）；</div>
+                <div>• <strong>电流变化</strong>：对外吸收的线电流降为全压的 <span class="text-emerald-400 font-mono font-bold">1/3</span>，轻松躲过跳闸；</div>
+                <div>• <strong>代价</strong>：启动力矩也降为 <span class="text-purple-300 font-mono font-bold">1/3</span>，所以不能带重负载启动。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第二部分：元器件“点名册”（一键联动高亮电路图） -->
+    <section id="sec-roster" class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-purple-400">STEP 02 · 逐个击破符号迷雾</span>
+          <h2 class="text-xl font-bold text-white mt-0.5">老师电路图里的元器件“点名册”（点击卡片在下方图纸高亮定位）</h2>
+        </div>
+        <button onclick="highlightComponent(null)" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          清除图纸高亮
+        </button>
+      </div>
+
+      <div id="roster-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mt-4">
+        <!-- JS 动态渲染 9 个核心元器件卡片 -->
+      </div>
+
+      <!-- 选中元件后的通俗详情条 -->
+      <div id="roster-detail-banner" class="mt-4 rounded-xl bg-purple-950/30 border border-purple-500/40 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <span id="detail-badge" class="px-2.5 py-1 rounded-lg bg-purple-600 text-white font-mono font-bold text-sm shrink-0">全部</span>
+          <div>
+            <h4 id="detail-title" class="text-sm font-bold text-white">点击上方任意元器件卡片，查看它在 EPLAN 中的触点代号与分工</h4>
+            <p id="detail-desc" class="text-xs text-slate-300 mt-0.5">电路图里虽然画了很多符号，但按功能只分两大阵营：左侧粗线是“干重活的主回路”，右侧细线是“发号施令的控制回路”。</p>
+          </div>
+        </div>
+        <a href="#sec-simulator" class="text-xs font-semibold text-purple-300 hover:text-purple-200 underline shrink-0">去下方图纸看高亮位置 ↓</a>
+      </div>
+    </section>
+
+    <!-- 第三部分：全动态可交互主回路 + 控制回路仿真（核心重头戏） -->
+    <section id="sec-simulator" class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">STEP 03 · 交互式实时仿真工作台</span>
+          <h2 class="text-xl font-bold text-white mt-0.5">主回路 + 控制回路全动态联动仿真</h2>
+        </div>
+
+        <!-- 模式切换：自动延时 vs 单步拆解 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-slate-950 p-1 border border-slate-700 text-xs">
+            <button id="mode-auto-btn" onclick="setSimMode('auto')" class="px-3 py-1.5 rounded-md font-semibold bg-cyan-600 text-white transition">
+              自动延时模式
+            </button>
+            <button id="mode-step-btn" onclick="setSimMode('step')" class="px-3 py-1.5 rounded-md font-semibold text-slate-300 hover:text-white transition">
+              小白单步教学模式
+            </button>
+          </div>
+
+          <div id="delay-selector" class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-700 text-xs">
+            <span class="text-slate-400">KT延时:</span>
+            <select id="kt-duration-select" onchange="updateKtDuration()" class="bg-slate-800 text-cyan-300 font-mono font-bold rounded px-1.5 py-0.5 border border-slate-600 focus:outline-none">
+              <option value="3">3 秒</option>
+              <option value="5" selected>5 秒</option>
+              <option value="8">8 秒</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 顶部交互控制台与实时仪表 -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 mt-4">
+        <!-- 操作按钮栏 -->
+        <div class="xl:col-span-7 rounded-xl bg-slate-950/90 border border-slate-800 p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">操作台（可鼠标点击按钮，也可直接点击图纸上的 QF/SB1/SB2）</span>
+            <span id="sim-stage-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+              状态 0：电源未合闸
+            </span>
+          </div>
+
+          <!-- 自动模式按钮组 -->
+          <div id="auto-controls" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button id="btn-qf" onclick="toggleQF()" class="flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-700 bg-slate-800/90 hover:bg-slate-700 transition">
+              <span class="text-xs text-slate-400 font-mono">1. 总断路器 QF</span>
+              <span id="btn-qf-label" class="text-sm font-bold text-rose-400 mt-0.5">当前：断开（点击合闸）</span>
+            </button>
+
+            <button id="btn-sb2" onclick="pressSB2()" class="flex flex-col items-center justify-center p-2.5 rounded-xl border border-emerald-700/60 bg-emerald-950/50 hover:bg-emerald-900/70 transition">
+              <span class="text-xs text-emerald-300 font-mono">2. 启动按钮 SB2</span>
+              <span class="text-sm font-bold text-emerald-400 mt-0.5">按下绿色启动</span>
+            </button>
+
+            <button id="btn-sb1" onclick="pressSB1()" class="flex flex-col items-center justify-center p-2.5 rounded-xl border border-rose-700/60 bg-rose-950/50 hover:bg-rose-900/70 transition">
+              <span class="text-xs text-rose-300 font-mono">3. 停止按钮 SB1</span>
+              <span class="text-sm font-bold text-rose-400 mt-0.5">按下红色停止</span>
+            </button>
+
+            <button id="btn-fr" onclick="toggleFR()" class="flex flex-col items-center justify-center p-2.5 rounded-xl border border-amber-700/60 bg-amber-950/40 hover:bg-amber-900/60 transition">
+              <span class="text-xs text-amber-300 font-mono">4. 故障模拟 FR</span>
+              <span id="btn-fr-label" class="text-sm font-bold text-amber-400 mt-0.5">模拟过载跳闸</span>
+            </button>
+          </div>
+
+          <!-- 单步模式按钮组 -->
+          <div id="step-controls" class="hidden grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            <button onclick="jumpToStep(0)" class="step-btn p-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-left transition" data-step="0">
+              <div class="text-[11px] font-mono text-slate-400">步骤 ①</div>
+              <div class="text-xs font-bold text-slate-200 mt-0.5">断电初始状态</div>
+            </button>
+            <button onclick="jumpToStep(1)" class="step-btn p-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-left transition" data-step="1">
+              <div class="text-[11px] font-mono text-slate-400">步骤 ②</div>
+              <div class="text-xs font-bold text-slate-200 mt-0.5">合上 QF 准备</div>
+            </button>
+            <button onclick="jumpToStep(2)" class="step-btn p-2 rounded-lg border border-amber-600/50 bg-amber-950/30 hover:bg-amber-900/40 text-left transition" data-step="2">
+              <div class="text-[11px] font-mono text-amber-400">步骤 ③</div>
+              <div class="text-xs font-bold text-amber-300 mt-0.5">按 SB2：Y 启动</div>
+            </button>
+            <button onclick="jumpToStep(3)" class="step-btn p-2 rounded-lg border border-cyan-600/50 bg-cyan-950/30 hover:bg-cyan-900/40 text-left transition" data-step="3">
+              <div class="text-[11px] font-mono text-cyan-400">步骤 ④</div>
+              <div class="text-xs font-bold text-cyan-300 mt-0.5">KT到时：切 Δ 运行</div>
+            </button>
+            <button onclick="jumpToStep(4)" class="step-btn p-2 rounded-lg border border-rose-600/50 bg-rose-950/30 hover:bg-rose-900/40 text-left transition" data-step="4">
+              <div class="text-[11px] font-mono text-rose-400">步骤 ⑤</div>
+              <div class="text-xs font-bold text-rose-300 mt-0.5">按 SB1 正常停机</div>
+            </button>
+            <button onclick="jumpToStep(5)" class="step-btn p-2 rounded-lg border border-red-600/50 bg-red-950/30 hover:bg-red-900/40 text-left transition" data-step="5">
+              <div class="text-[11px] font-mono text-red-400">步骤 ⑥</div>
+              <div class="text-xs font-bold text-red-300 mt-0.5">FR 过载保护动作</div>
+            </button>
+          </div>
+
+          <!-- 实时白话动作解说条 -->
+          <div id="live-narration" class="rounded-lg bg-slate-900 border border-slate-800 px-3.5 py-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+            👉 <strong>请先点击【1. 总断路器 QF】合闸送电</strong>，然后按下【2. 启动按钮 SB2】，观察电流如何先走星形（Y）降压启动，倒计时结束后自动切换到三角形（Δ）全速运行。
+          </div>
+        </div>
+
+        <!-- 右侧：实时电气参数与线圈状态仪表盘 -->
+        <div class="xl:col-span-5 rounded-xl bg-slate-950/90 border border-slate-800 p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">实时运行仪表与线圈指示灯</span>
+            <span id="kt-timer-display" class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">KT 计时: 0.0s / 5.0s</span>
+          </div>
+
+          <!-- 3 个数字仪表 + 转子动画 -->
+          <div class="grid grid-cols-4 gap-2 items-center">
+            <div class="rounded-lg bg-slate-900 border border-slate-800 p-2 text-center">
+              <div class="text-[11px] text-slate-400">绕组相电压</div>
+              <div id="meter-voltage" class="text-base sm:text-lg font-mono font-bold text-slate-300 mt-0.5">0 V</div>
+              <div id="meter-conn" class="text-[10px] text-slate-500">未接通</div>
+            </div>
+            <div class="rounded-lg bg-slate-900 border border-slate-800 p-2 text-center">
+              <div class="text-[11px] text-slate-400">线电流倍数</div>
+              <div id="meter-current" class="text-base sm:text-lg font-mono font-bold text-slate-300 mt-0.5">0.0 Ie</div>
+              <div id="meter-current-note" class="text-[10px] text-slate-500">静止无流</div>
+            </div>
+            <div class="rounded-lg bg-slate-900 border border-slate-800 p-2 text-center">
+              <div class="text-[11px] text-slate-400">输出转矩比</div>
+              <div id="meter-torque" class="text-base sm:text-lg font-mono font-bold text-slate-300 mt-0.5">0 %</div>
+              <div id="meter-rpm" class="text-[10px] text-slate-500">0 rpm</div>
+            </div>
+
+            <!-- 动态旋转电机转子 -->
+            <div class="rounded-lg bg-slate-900 border border-slate-800 p-1.5 flex flex-col items-center justify-center">
+              <svg viewBox="0 0 80 80" class="w-12 h-12">
+                <circle cx="40" cy="40" r="34" fill="#0f172a" stroke="#334155" stroke-width="4"/>
+                <circle cx="40" cy="40" r="26" fill="none" stroke="#1e293b" stroke-width="2" stroke-dasharray="4 3"/>
+                <g id="motor-rotor-graphic" class="rotor-spin" style="--spin-duration: 0s;">
+                  <circle cx="40" cy="40" r="18" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+                  <line x1="40" y1="22" x2="40" y2="58" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                  <line x1="22" y1="40" x2="58" y2="40" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="40" cy="40" r="5" fill="#e2e8f0"/>
+                </g>
+              </svg>
+              <span id="rotor-status-text" class="text-[10px] font-mono text-slate-400 mt-0.5">转子静止</span>
+            </div>
+          </div>
+
+          <!-- 4 个核心线圈状态灯 -->
+          <div class="grid grid-cols-4 gap-2 pt-1">
+            <div id="lamp-km1" class="rounded-lg bg-slate-900 border border-slate-800 px-2 py-1.5 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-600 transition-all"></span>
+              <div class="leading-tight">
+                <div class="text-xs font-mono font-bold text-slate-300">KM1</div>
+                <div class="text-[10px] text-slate-500">主电源</div>
+              </div>
+            </div>
+            <div id="lamp-km2" class="rounded-lg bg-slate-900 border border-slate-800 px-2 py-1.5 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-600 transition-all"></span>
+              <div class="leading-tight">
+                <div class="text-xs font-mono font-bold text-slate-300">KM2(Y)</div>
+                <div class="text-[10px] text-slate-500">星形短接</div>
+              </div>
+            </div>
+            <div id="lamp-km3" class="rounded-lg bg-slate-900 border border-slate-800 px-2 py-1.5 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-600 transition-all"></span>
+              <div class="leading-tight">
+                <div class="text-xs font-mono font-bold text-slate-300">KM3(Δ)</div>
+                <div class="text-[10px] text-slate-500">三角运行</div>
+              </div>
+            </div>
+            <div id="lamp-kt" class="rounded-lg bg-slate-900 border border-slate-800 px-2 py-1.5 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-600 transition-all"></span>
+              <div class="leading-tight">
+                <div class="text-xs font-mono font-bold text-slate-300">KT</div>
+                <div class="text-[10px] text-slate-500">延时计时</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 主图纸 SVG 画布（全响应式，宽屏左右并排，窄屏上下自动适配） -->
+      <div class="mt-4 rounded-2xl border border-slate-700/80 cad-grid overflow-hidden shadow-inner">
+        <!-- 图纸标题栏 -->
+        <div class="bg-slate-900/90 border-b border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-4">
+            <span class="font-mono font-bold text-slate-200">图号：EPLAN-YD-001</span>
+            <span class="text-slate-400">左侧：主回路（380V 50Hz 三相动力线）</span>
+            <span class="text-slate-400">右侧：控制回路（220V/380V 逻辑控制）</span>
+          </div>
+          <div class="flex items-center gap-3 font-mono text-[11px]">
+            <span class="flex items-center gap-1 text-amber-400"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span>星形(Y)启动电流</span>
+            <span class="flex items-center gap-1 text-cyan-400"><span class="w-3 h-0.5 bg-cyan-400 inline-block"></span>三角(Δ)运行电流</span>
+            <span class="flex items-center gap-1 text-emerald-400"><span class="w-3 h-0.5 bg-emerald-400 inline-block"></span>控制回路得电</span>
+            <span class="flex items-center gap-1 text-slate-500"><span class="w-3 h-0.5 bg-slate-500 inline-block"></span>未带电</span>
+          </div>
+        </div>
+
+        <!-- 响应式 SVG 原理图 -->
+        <div class="w-full overflow-x-auto">
+          <svg id="circuit-svg" viewBox="0 0 1160 660" class="w-full min-w-[920px] h-auto select-none">
+            <defs>
+              <!-- 箭头标记 -->
+              <marker id="arrow-cyan" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+              </marker>
+            </defs>
+
+            <!-- 分区框线 -->
+            <rect x="14" y="14" width="540" height="632" rx="10" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="28" y="36" fill="#64748b" font-size="12" font-family="JetBrains Mono" font-weight="bold">主回路（POWER CIRCUIT · 粗线大电流）</text>
+
+            <rect x="570" y="14" width="576" height="632" rx="10" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="584" y="36" fill="#64748b" font-size="12" font-family="JetBrains Mono" font-weight="bold">控制回路（CONTROL CIRCUIT · 细线逻辑控制）</text>
+
+            <!-- ===================================================================== -->
+            <!--                             左侧：主回路                                -->
+            <!-- ===================================================================== -->
+
+            <!-- 三相电源母线 L1, L2, L3, N -->
+            <g id="busbars">
+              <text x="45" y="64" fill="#f87171" font-size="13" font-family="JetBrains Mono" font-weight="bold">L1</text>
+              <line x1="70" y1="60" x2="1120" y2="60" stroke="#ef4444" stroke-width="2.5"/>
+
+              <text x="45" y="86" fill="#fbbf24" font-size="13" font-family="JetBrains Mono" font-weight="bold">L2</text>
+              <line x1="70" y1="82" x2="1120" y2="82" stroke="#f59e0b" stroke-width="2.5"/>
+
+              <text x="45" y="108" fill="#60a5fa" font-size="13" font-family="JetBrains Mono" font-weight="bold">L3</text>
+              <line x1="70" y1="104" x2="520" y2="104" stroke="#3b82f6" stroke-width="2.5"/>
+            </g>
+
+            <!-- 进线到 QF 上端 (110, 170, 230) -->
+            <line x1="110" y1="60" x2="110" y2="135" stroke="#ef4444" stroke-width="3"/>
+            <line x1="170" y1="82" x2="170" y2="135" stroke="#f59e0b" stroke-width="3"/>
+            <line x1="230" y1="104" x2="230" y2="135" stroke="#3b82f6" stroke-width="3"/>
+
+            <!-- 总断路器 QF (可点击交互) -->
+            <g id="comp-QF" class="cursor-pointer" onclick="toggleQF()">
+              <rect x="82" y="128" width="176" height="54" rx="6" fill="rgba(15,23,42,0.75)" stroke="#475569" stroke-width="1"/>
+              <text x="52" y="158" fill="#e2e8f0" font-size="13" font-family="JetBrains Mono" font-weight="bold">QF</text>
+              <text x="44" y="172" fill="#94a3b8" font-size="10">点击合闸</text>
+              <!-- 机械虚线联动 -->
+              <line x1="96" y1="154" x2="222" y2="154" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3"/>
+              <!-- 触点编号 -->
+              <text x="98" y="138" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">1</text>
+              <text x="98" y="180" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">2</text>
+              <text x="158" y="138" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">3</text>
+              <text x="158" y="180" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">4</text>
+              <text x="218" y="138" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">5</text>
+              <text x="218" y="180" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">6</text>
+              <!-- 动触片 -->
+              <line id="qf-blade-1" x1="110" y1="168" x2="96" y2="140" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+              <line id="qf-blade-2" x1="170" y1="168" x2="156" y2="140" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+              <line id="qf-blade-3" x1="230" y1="168" x2="216" y2="140" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+            </g>
+
+            <!-- QF 到 KM1 主触点导线 -->
+            <line id="w-qf-km1-1" x1="110" y1="168" x2="110" y2="215" class="wire-dead" stroke-width="3"/>
+            <line id="w-qf-km1-2" x1="170" y1="168" x2="170" y2="215" class="wire-dead" stroke-width="3"/>
+            <line id="w-qf-km1-3" x1="230" y1="168" x2="230" y2="215" class="wire-dead" stroke-width="3"/>
+
+            <!-- 主接触器 KM1 主触点 -->
+            <g id="comp-KM1-main">
+              <rect x="82" y="210" width="176" height="50" rx="6" fill="rgba(15,23,42,0.65)" stroke="#334155" stroke-width="1"/>
+              <text x="44" y="240" fill="#e2e8f0" font-size="13" font-family="JetBrains Mono" font-weight="bold">KM1</text>
+              <line x1="96" y1="235" x2="222" y2="235" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3"/>
+              <text x="98" y="220" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">1</text>
+              <text x="98" y="258" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">2</text>
+              <text x="158" y="220" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">3</text>
+              <text x="158" y="258" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">4</text>
+              <text x="218" y="220" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">5</text>
+              <text x="218" y="258" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">6</text>
+              <line id="km1-main-1" x1="110" y1="248" x2="97" y2="222" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+              <line id="km1-main-2" x1="170" y1="248" x2="157" y2="222" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+              <line id="km1-main-3" x1="230" y1="248" x2="217" y2="222" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+            </g>
+
+            <!-- KM1 到 FR 热继电器主元件导线 -->
+            <line id="w-km1-fr-1" x1="110" y1="248" x2="110" y2="290" class="wire-dead" stroke-width="3"/>
+            <line id="w-km1-fr-2" x1="170" y1="248" x2="170" y2="290" class="wire-dead" stroke-width="3"/>
+            <line id="w-km1-fr-3" x1="230" y1="248" x2="230" y2="290" class="wire-dead" stroke-width="3"/>
+
+            <!-- 热继电器 FR 热元件 -->
+            <g id="comp-FR-main">
+              <rect x="82" y="286" width="176" height="44" rx="6" fill="rgba(15,23,42,0.65)" stroke="#334155" stroke-width="1"/>
+              <text x="52" y="313" fill="#e2e8f0" font-size="13" font-family="JetBrains Mono" font-weight="bold">FR</text>
+              <line x1="96" y1="308" x2="222" y2="308" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3"/>
+              <!-- 热元件方折符号 -->
+              <polyline points="110,290 110,300 102,300 102,316 110,316 110,326" fill="none" stroke="#94a3b8" stroke-width="2.5"/>
+              <polyline points="170,290 170,300 162,300 162,316 170,316 170,326" fill="none" stroke="#94a3b8" stroke-width="2.5"/>
+              <polyline points="230,290 230,300 222,300 222,316 230,316 230,326" fill="none" stroke="#94a3b8" stroke-width="2.5"/>
+            </g>
+
+            <!-- FR 到电机上端 U1, V1, W1 导线（含分支去 KM3 三角形接触器） -->
+            <line id="w-fr-motor-1" x1="110" y1="326" x2="110" y2="388" class="wire-dead" stroke-width="3"/>
+            <line id="w-fr-motor-2" x1="170" y1="326" x2="170" y2="388" class="wire-dead" stroke-width="3"/>
+            <line id="w-fr-motor-3" x1="230" y1="326" x2="230" y2="388" class="wire-dead" stroke-width="3"/>
+
+            <!-- 分支节点（供 KM3 接回首端） -->
+            <circle cx="110" cy="356" r="3.5" fill="#94a3b8"/>
+            <circle cx="170" cy="366" r="3.5" fill="#94a3b8"/>
+            <circle cx="230" cy="376" r="3.5" fill="#94a3b8"/>
+
+            <!-- 三相异步电动机 M（六端子接线盒） -->
+            <g id="comp-MOTOR">
+              <rect x="82" y="388" width="176" height="106" rx="12" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+              <circle cx="170" cy="441" r="24" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+              <text x="170" y="446" text-anchor="middle" fill="#f8fafc" font-size="14" font-family="JetBrains Mono" font-weight="bold">M 3~</text>
+              <!-- 上端端子 U1 V1 W1 -->
+              <circle cx="110" cy="388" r="4" fill="#f8fafc"/><text x="90" y="384" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono" font-weight="bold">U1</text>
+              <circle cx="170" cy="388" r="4" fill="#f8fafc"/><text x="150" y="384" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono" font-weight="bold">V1</text>
+              <circle cx="230" cy="388" r="4" fill="#f8fafc"/><text x="210" y="384" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono" font-weight="bold">W1</text>
+              <!-- 下端端子 W2 U2 V2 (工程标准错位排布，方便直接对应三角形首尾相连!) -->
+              <circle cx="110" cy="494" r="4" fill="#f8fafc"/><text x="88" y="510" fill="#cbd5e1" font-size="11" font-family="JetBrains Mono" font-weight="bold">W2</text>
+              <circle cx="170" cy="494" r="4" fill="#f8fafc"/><text x="148" y="510" fill="#cbd5e1" font-size="11" font-family="JetBrains Mono" font-weight="bold">U2</text>
+              <circle cx="230" cy="494" r="4" fill="#f8fafc"/><text x="208" y="510" fill="#cbd5e1" font-size="11" font-family="JetBrains Mono" font-weight="bold">V2</text>
+              <text x="266" y="436" fill="#94a3b8" font-size="10">💡 注意下排端子顺序：</text>
+              <text x="266" y="451" fill="#64748b" font-size="10">W2 / U2 / V2 错位排列，</text>
+              <text x="266" y="466" fill="#64748b" font-size="10">正好与上排 U1 / V1 / W1</text>
+              <text x="266" y="481" fill="#64748b" font-size="10">上下一对一首尾闭合！</text>
+            </g>
+
+            <!-- 电机下端引出线到 KM2（星形短接接触器） -->
+            <line id="w-motor-km2-1" x1="110" y1="494" x2="110" y2="555" class="wire-dead" stroke-width="3"/>
+            <line id="w-motor-km2-2" x1="170" y1="494" x2="170" y2="555" class="wire-dead" stroke-width="3"/>
+            <line id="w-motor-km2-3" x1="230" y1="494" x2="230" y2="555" class="wire-dead" stroke-width="3"/>
+
+            <!-- 星形接触器 KM2 主触点（下方短接成星点） -->
+            <g id="comp-KM2-main">
+              <rect x="82" y="548" width="176" height="62" rx="6" fill="rgba(15,23,42,0.75)" stroke="#334155" stroke-width="1"/>
+              <text x="30" y="578" fill="#fbbf24" font-size="12" font-family="JetBrains Mono" font-weight="bold">KM2(Y)</text>
+              <line x1="96" y1="572" x2="222" y2="572" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3"/>
+              <line id="km2-main-1" x1="110" y1="585" x2="97" y2="559" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+              <line id="km2-main-2" x1="170" y1="585" x2="157" y2="559" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+              <line id="km2-main-3" x1="230" y1="585" x2="217" y2="559" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+              <!-- 底部星形短接母排 -->
+              <line id="w-star-bar" x1="110" y1="585" x2="110" y2="600" class="wire-dead" stroke-width="3"/>
+              <line id="w-star-bar2" x1="170" y1="585" x2="170" y2="600" class="wire-dead" stroke-width="3"/>
+              <line id="w-star-bar3" x1="230" y1="585" x2="230" y2="600" class="wire-dead" stroke-width="3"/>
+              <line id="w-star-short" x1="110" y1="600" x2="230" y2="600" class="wire-dead" stroke-width="3.5"/>
+              <text x="170" y="624" text-anchor="middle" fill="#fbbf24" font-size="10">KM2 吸合时将 W2-U2-V2 短接成星形中性点</text>
+            </g>
+
+            <!-- 右侧支路：三角形接触器 KM3 主触点（将下排 W2/U2/V2 接回上排 U1/V1/W1） -->
+            <!-- 从下端 528 处向右引出到 x=380, 440, 500 -->
+            <circle cx="110" cy="528" r="3.5" fill="#94a3b8"/>
+            <circle cx="170" cy="536" r="3.5" fill="#94a3b8"/>
+            <circle cx="230" cy="544" r="3.5" fill="#94a3b8"/>
+
+            <polyline id="w-km3-bot-1" points="110,528 380,528 380,320" fill="none" class="wire-dead" stroke-width="2.5"/>
+            <polyline id="w-km3-bot-2" points="170,536 440,536 440,320" fill="none" class="wire-dead" stroke-width="2.5"/>
+            <polyline id="w-km3-bot-3" points="230,544 500,544 500,320" fill="none" class="wire-dead" stroke-width="2.5"/>
+
+            <!-- KM3 主触点本体 -->
+            <g id="comp-KM3-main">
+              <rect x="356" y="276" width="168" height="50" rx="6" fill="rgba(15,23,42,0.75)" stroke="#334155" stroke-width="1"/>
+              <text x="440" y="268" text-anchor="middle" fill="#22d3ee" font-size="12" font-family="JetBrains Mono" font-weight="bold">KM3(Δ) 三角形接触器</text>
+              <line x1="368" y1="301" x2="492" y2="301" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3"/>
+              <line id="km3-main-1" x1="380" y1="315" x2="367" y2="288" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+              <line id="km3-main-2" x1="440" y1="315" x2="427" y2="288" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+              <line id="km3-main-3" x1="500" y1="315" x2="487" y2="288" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+            </g>
+
+            <!-- KM3 上端接回 U1(356), V1(366), W1(376) -->
+            <polyline id="w-km3-top-1" points="380,285 380,225 320,225 320,356 110,356" fill="none" class="wire-dead" stroke-width="2.5"/>
+            <polyline id="w-km3-top-2" points="440,285 440,238 332,238 332,366 170,366" fill="none" class="wire-dead" stroke-width="2.5"/>
+            <polyline id="w-km3-top-3" points="500,285 500,251 344,251 344,376 230,376" fill="none" class="wire-dead" stroke-width="2.5"/>
+
+
+            <!-- ===================================================================== -->
+            <!--                             右侧：控制回路                              -->
+            <!-- ===================================================================== -->
+            <!-- 控制电源取自 L1 (x=660) 和 L2 (x=1080) 380V 控制回路 -->
+            <text x="660" y="52" text-anchor="middle" fill="#f87171" font-size="11" font-family="JetBrains Mono">控制相线 L1</text>
+            <text x="1080" y="74" text-anchor="middle" fill="#fbbf24" font-size="11" font-family="JetBrains Mono">控制相线 L2</text>
+
+            <!-- 熔断器 FU -->
+            <g id="comp-FU">
+              <line x1="660" y1="60" x2="660" y2="85" stroke="#ef4444" stroke-width="2"/>
+              <rect x="652" y="85" width="16" height="28" rx="2" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="660" y1="85" x2="660" y2="113" stroke="#ef4444" stroke-width="2"/>
+              <text x="632" y="103" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono" font-weight="bold">FU</text>
+            </g>
+
+            <line id="w-ctrl-fu-fr" x1="660" y1="113" x2="660" y2="135" class="wire-dead" stroke-width="2"/>
+
+            <!-- FR 热继电器常闭触点 95-96 (可点击模拟过载) -->
+            <g id="comp-FR-ctrl" class="cursor-pointer" onclick="toggleFR()">
+              <rect x="620" y="132" width="76" height="44" rx="5" fill="rgba(15,23,42,0.7)" stroke="#334155" stroke-width="1"/>
+              <text x="626" y="158" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono" font-weight="bold">FR</text>
+              <text x="668" y="143" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">95</text>
+              <text x="668" y="172" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">96</text>
+              <!-- 常闭触点符号 -->
+              <line x1="660" y1="135" x2="668" y2="145" stroke="#94a3b8" stroke-width="2"/>
+              <line id="fr-nc-blade" x1="660" y1="170" x2="668" y2="143" stroke="#34d399" stroke-width="2.2"/>
+            </g>
+
+            <line id="w-ctrl-fr-sb1" x1="660" y1="170" x2="660" y2="195" class="wire-dead" stroke-width="2"/>
+
+            <!-- 停止按钮 SB1 常闭触点 11-12 (可点击停止) -->
+            <g id="comp-SB1" class="cursor-pointer" onclick="pressSB1()">
+              <rect x="612" y="192" width="84" height="46" rx="5" fill="rgba(15,23,42,0.75)" stroke="#475569" stroke-width="1"/>
+              <text x="618" y="218" fill="#fda4af" font-size="12" font-family="JetBrains Mono" font-weight="bold">SB1</text>
+              <text x="618" y="230" fill="#94a3b8" font-size="9">停止</text>
+              <text x="668" y="203" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">11</text>
+              <text x="668" y="233" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">12</text>
+              <line x1="660" y1="195" x2="668" y2="205" stroke="#94a3b8" stroke-width="2"/>
+              <line id="sb1-nc-blade" x1="660" y1="230" x2="668" y2="203" stroke="#34d399" stroke-width="2.2"/>
+            </g>
+
+            <!-- SB1 下端主节点 (660, 252) 分出启动支路和自锁支路 -->
+            <line id="w-ctrl-sb1-node" x1="660" y1="230" x2="660" y2="255" class="wire-dead" stroke-width="2"/>
+            <circle cx="660" cy="255" r="3" fill="#94a3b8"/>
+            <line id="w-ctrl-branch-top" x1="660" y1="255" x2="755" y2="255" class="wire-dead" stroke-width="2"/>
+
+            <!-- 启动按钮 SB2 常开触点 13-14 (可点击启动) -->
+            <g id="comp-SB2" class="cursor-pointer" onclick="pressSB2()">
+              <rect x="612" y="265" width="84" height="48" rx="5" fill="rgba(6,78,59,0.35)" stroke="#10b981" stroke-width="1"/>
+              <text x="618" y="292" fill="#6ee7b7" font-size="12" font-family="JetBrains Mono" font-weight="bold">SB2</text>
+              <text x="618" y="305" fill="#94a3b8" font-size="9">点击启动</text>
+              <text x="668" y="276" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">13</text>
+              <text x="668" y="308" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">14</text>
+              <line id="sb2-no-blade" x1="660" y1="305" x2="649" y2="277" stroke="#94a3b8" stroke-width="2.2"/>
+            </g>
+            <line id="w-ctrl-sb2-top" x1="660" y1="255" x2="660" y2="275" class="wire-dead" stroke-width="2"/>
+
+            <!-- KM1 辅助常开自锁触点 13-14 (并联在 SB2 两端) -->
+            <g id="comp-KM1-aux">
+              <line id="w-km1-aux-top" x1="755" y1="255" x2="755" y2="275" class="wire-dead" stroke-width="2"/>
+              <text x="720" y="292" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono" font-weight="bold">KM1</text>
+              <text x="762" y="276" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">13</text>
+              <text x="762" y="308" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">14</text>
+              <line id="km1-no-blade" x1="755" y1="305" x2="744" y2="277" stroke="#94a3b8" stroke-width="2.2"/>
+              <line id="w-km1-aux-bot" x1="755" y1="305" x2="755" y2="335" class="wire-dead" stroke-width="2"/>
+            </g>
+
+            <!-- 汇流母线 (y=335) 连接 KM1线圈、KT支路、KM2支路、KM3支路 -->
+            <line id="w-ctrl-sb2-bot" x1="660" y1="305" x2="660" y2="335" class="wire-dead" stroke-width="2"/>
+            <line id="w-ctrl-bus-mid" x1="660" y1="335" x2="990" y2="335" class="wire-dead" stroke-width="2"/>
+            <circle cx="660" cy="335" r="3" fill="#94a3b8"/>
+            <circle cx="755" cy="335" r="3" fill="#94a3b8"/>
+            <circle cx="865" cy="335" r="3" fill="#94a3b8"/>
+
+            <!-- ================= 支路 1 (x=660): KM1 主接触器线圈 ================= -->
+            <line id="w-coil-km1-top" x1="660" y1="335" x2="660" y2="520" class="wire-dead" stroke-width="2"/>
+            <g id="comp-KM1-coil">
+              <rect id="rect-coil-km1" x="642" y="520" width="36" height="24" rx="3" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+              <text x="660" y="536" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono" font-weight="bold">KM1</text>
+              <text x="630" y="522" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">A1</text>
+              <text x="630" y="548" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">A2</text>
+            </g>
+            <line id="w-coil-km1-bot" x1="660" y1="544" x2="660" y2="595" class="wire-dead" stroke-width="2"/>
+
+            <!-- ================= 支路 2 (x=755): KT 时间继电器线圈 (串 KM3 常闭省电触点) ================= -->
+            <line id="w-kt-branch-1" x1="755" y1="335" x2="755" y2="375" class="wire-dead" stroke-width="2"/>
+            <!-- KM3 常闭触点 21-22（切换Δ后切断KT线圈省电） -->
+            <g id="comp-KM3-nc-kt">
+              <text x="720" y="395" fill="#22d3ee" font-size="11" font-family="JetBrains Mono" font-weight="bold">KM3</text>
+              <text x="762" y="382" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">21</text>
+              <text x="762" y="410" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">22</text>
+              <line x1="755" y1="375" x2="763" y2="384" stroke="#94a3b8" stroke-width="2"/>
+              <line id="km3-nc-kt-blade" x1="755" y1="408" x2="763" y2="382" stroke="#34d399" stroke-width="2.2"/>
+            </g>
+            <line id="w-kt-branch-2" x1="755" y1="408" x2="755" y2="520" class="wire-dead" stroke-width="2"/>
+            <g id="comp-KT-coil">
+              <rect id="rect-coil-kt" x="737" y="520" width="36" height="24" rx="3" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+              <text x="755" y="536" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono" font-weight="bold">KT</text>
+              <text x="725" y="522" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">A1</text>
+              <text x="725" y="548" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">A2</text>
+            </g>
+            <line id="w-coil-kt-bot" x1="755" y1="544" x2="755" y2="595" class="wire-dead" stroke-width="2"/>
+
+            <!-- ================= 支路 3 (x=865): KM2(Y) 星形接触器线圈 ================= -->
+            <line id="w-km2-branch-1" x1="865" y1="335" x2="865" y2="375" class="wire-dead" stroke-width="2"/>
+            <!-- KT 延时断开常闭触点 55-56 -->
+            <g id="comp-KT-nc">
+              <text x="832" y="395" fill="#fbbf24" font-size="11" font-family="JetBrains Mono" font-weight="bold">KT</text>
+              <text x="872" y="382" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">55</text>
+              <text x="872" y="410" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">56</text>
+              <line x1="865" y1="375" x2="873" y2="384" stroke="#94a3b8" stroke-width="2"/>
+              <line id="kt-nc-blade" x1="865" y1="408" x2="873" y2="382" stroke="#34d399" stroke-width="2.2"/>
+            </g>
+            <line id="w-km2-branch-2" x1="865" y1="408" x2="865" y2="440" class="wire-dead" stroke-width="2"/>
+            <!-- KM3 互锁常闭触点 11-12 -->
+            <g id="comp-KM3-interlock">
+              <text x="828" y="460" fill="#22d3ee" font-size="11" font-family="JetBrains Mono" font-weight="bold">KM3</text>
+              <text x="872" y="447" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">11</text>
+              <text x="872" y="475" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">12</text>
+              <line x1="865" y1="440" x2="873" y2="449" stroke="#94a3b8" stroke-width="2"/>
+              <line id="km3-nc-lock-blade" x1="865" y1="473" x2="873" y2="447" stroke="#34d399" stroke-width="2.2"/>
+            </g>
+            <line id="w-km2-branch-3" x1="865" y1="473" x2="865" y2="520" class="wire-dead" stroke-width="2"/>
+            <g id="comp-KM2-coil">
+              <rect id="rect-coil-km2" x="845" y="520" width="40" height="24" rx="3" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+              <text x="865" y="536" text-anchor="middle" fill="#fbbf24" font-size="11" font-family="JetBrains Mono" font-weight="bold">KM2</text>
+              <text x="833" y="522" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">A1</text>
+              <text x="833" y="548" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">A2</text>
+            </g>
+            <line id="w-coil-km2-bot" x1="865" y1="544" x2="865" y2="595" class="wire-dead" stroke-width="2"/>
+
+            <!-- ================= 支路 4 (x=990 & x=1065): KM3(Δ) 三角形接触器线圈 ================= -->
+            <line id="w-km3-branch-1" x1="990" y1="335" x2="990" y2="375" class="wire-dead" stroke-width="2"/>
+            <line id="w-km3-self-top" x1="990" y1="352" x2="1065" y2="352" class="wire-dead" stroke-width="2"/>
+            <line id="w-km3-self-1" x1="1065" y1="352" x2="1065" y2="375" class="wire-dead" stroke-width="2"/>
+
+            <!-- KT 延时闭合常开触点 67-68 -->
+            <g id="comp-KT-no">
+              <text x="958" y="395" fill="#fbbf24" font-size="11" font-family="JetBrains Mono" font-weight="bold">KT</text>
+              <text x="997" y="382" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">67</text>
+              <text x="997" y="410" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">68</text>
+              <line id="kt-no-blade" x1="990" y1="408" x2="979" y2="381" stroke="#94a3b8" stroke-width="2.2"/>
+            </g>
+
+            <!-- KM3 辅助常开自锁触点 13-14 (并联在 KT 67-68 两端，保证 KT 断电后 KM3 仍保持吸合!) -->
+            <g id="comp-KM3-self">
+              <text x="1030" y="395" fill="#22d3ee" font-size="11" font-family="JetBrains Mono" font-weight="bold">KM3</text>
+              <text x="1072" y="382" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">13</text>
+              <text x="1072" y="410" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">14</text>
+              <line id="km3-no-self-blade" x1="1065" y1="408" x2="1054" y2="381" stroke="#94a3b8" stroke-width="2.2"/>
+            </g>
+
+            <line id="w-km3-branch-2" x1="990" y1="408" x2="990" y2="440" class="wire-dead" stroke-width="2"/>
+            <polyline id="w-km3-self-2" points="1065,408 1065,424 990,424" fill="none" class="wire-dead" stroke-width="2"/>
+
+            <!-- KM2 互锁常闭触点 11-12 -->
+            <g id="comp-KM2-interlock">
+              <text x="952" y="460" fill="#fbbf24" font-size="11" font-family="JetBrains Mono" font-weight="bold">KM2</text>
+              <text x="997" y="447" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">11</text>
+              <text x="997" y="475" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">12</text>
+              <line x1="990" y1="440" x2="998" y2="449" stroke="#94a3b8" stroke-width="2"/>
+              <line id="km2-nc-lock-blade" x1="990" y1="473" x2="998" y2="447" stroke="#34d399" stroke-width="2.2"/>
+            </g>
+
+            <line id="w-km3-branch-3" x1="990" y1="473" x2="990" y2="520" class="wire-dead" stroke-width="2"/>
+            <g id="comp-KM3-coil">
+              <rect id="rect-coil-km3" x="970" y="520" width="40" height="24" rx="3" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+              <text x="990" y="536" text-anchor="middle" fill="#22d3ee" font-size="11" font-family="JetBrains Mono" font-weight="bold">KM3</text>
+              <text x="958" y="522" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">A1</text>
+              <text x="958" y="548" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">A2</text>
+            </g>
+            <line id="w-coil-km3-bot" x1="990" y1="544" x2="990" y2="595" class="wire-dead" stroke-width="2"/>
+
+            <!-- 底部公共回线接回 L2 (x=1100, y=82) -->
+            <polyline id="w-ctrl-return" points="660,595 1100,595 1100,82" fill="none" class="wire-dead" stroke-width="2"/>
+            <circle cx="1100" cy="82" r="3.5" fill="#f59e0b"/>
+
+            <!-- 互锁虚线提示标注 -->
+            <line x1="888" y1="460" x2="948" y2="460" stroke="#a855f7" stroke-width="1.2" stroke-dasharray="4 3"/>
+            <rect x="893" y="476" width="52" height="18" rx="4" fill="#3b0764" stroke="#a855f7" stroke-width="1"/>
+            <text x="919" y="488" text-anchor="middle" fill="#e9d5ff" font-size="9" font-weight="bold">电气互锁</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第四部分：新手最易踩坑与关键机制专栏 -->
+    <section id="sec-pitfalls" class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6 shadow-xl">
+      <div class="pb-4 border-b border-slate-800">
+        <span class="text-xs font-mono uppercase tracking-wider text-rose-400">STEP 04 · 面试与工程排错高频考点</span>
+        <h2 class="text-xl font-bold text-white mt-0.5">新手最容易看迷糊的 3 个关键设计细节</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
+        <!-- 坑点 1：电气互锁与短路模拟 -->
+        <div class="rounded-xl bg-slate-950/90 border border-rose-500/30 p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300">灵魂拷问 ①</span>
+              <span class="font-mono text-xs text-rose-400">KM2 ⊥ KM3 互锁</span>
+            </div>
+            <h3 class="text-base font-bold text-white mt-2.5">如果 KM2 和 KM3 同时吸合会发生什么？</h3>
+            <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+              仔细看主回路：<strong>KM3</strong> 把三相火线 L1/L2/L3 接到了电机下端（W2/U2/V2），而 <strong>KM2</strong> 却把下端这三根线死死短接在了一起！如果两个接触器同时吸合，相当于用一根粗铜排把 <span class="text-rose-400 font-bold">L1、L2、L3 三根火线直接短接</span>，瞬间产生巨大的<strong>三相金属性弧光短路</strong>，轻则断路器跳闸，重则接触器炸毁！
+            </p>
+            <p class="text-xs text-slate-400 mt-2">
+              ✅ <strong>解决办法</strong>：把 KM3 的常闭触点串进 KM2 线圈前，再把 KM2 的常闭触点串进 KM3 线圈前，形成“你吸我就断”的<strong>电气互锁</strong>。
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800">
+            <button onclick="triggerShortCircuitDemo()" class="w-full py-2 px-3 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/50 text-rose-300 text-xs font-bold transition">
+              ⚡ 点击模拟：假设没有互锁导致 KM2+KM3 同时吸合
+            </button>
+          </div>
+        </div>
+
+        <!-- 坑点 2：为什么断开 KT -->
+        <div class="rounded-xl bg-slate-950/90 border border-amber-500/30 p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">灵魂拷问 ②</span>
+              <span class="font-mono text-xs text-amber-400">KM3 自锁 + 切 KT</span>
+            </div>
+            <h3 class="text-base font-bold text-white mt-2.5">切换成三角形后，为什么要把 KT 断电？</h3>
+            <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+              很多初学者会纳闷：为什么 KM3 线圈旁边要并联一个自己的常开触点（`13/14`），同时还要在 KT 线圈上方串一个 KM3 的常闭触点（`21/22`）？
+            </p>
+            <ul class="mt-2 space-y-1.5 text-xs text-slate-300">
+              <li>• <strong>原因一（保护计时器）</strong>：电机启动完成后可能连续运转几天几夜，如果让 KT 线圈一直通电发热，时间继电器寿命会大幅缩短；</li>
+              <li>• <strong>原因二（自锁接力）</strong>：一旦切断 KT 电源，KT 的延时闭合触点（`67/68`）就会恢复断开，所以必须靠 <strong>KM3 自己的常开触点（`13/14`）自锁接力</strong>，维持三角形运行！</li>
+            </ul>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 text-xs text-amber-300/90 font-mono">
+            时序链：KT到时 → KM2断 → KM3吸并自锁 → 切断KT
+          </div>
+        </div>
+
+        <!-- 坑点 3：FR 安装位置 -->
+        <div class="rounded-xl bg-slate-950/90 border border-cyan-500/30 p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300">灵魂拷问 ③</span>
+              <span class="font-mono text-xs text-cyan-400">FR 整定电流计算</span>
+            </div>
+            <h3 class="text-base font-bold text-white mt-2.5">不同老师画的 FR 热继电器位置不一样？</h3>
+            <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+              在教材和 EPLAN 图纸中，热继电器 <strong>FR</strong> 常见有两种画法，选型整定电流完全不同：
+            </p>
+            <ul class="mt-2 space-y-1.5 text-xs text-slate-300">
+              <li>• <strong>画法 A（本图所示，串在总进线 KM1 下方）</strong>：流过 FR 的是<strong>电机线电流 $I_e$</strong>，FR 整定电流按 <span class="text-cyan-300 font-mono font-bold">$1.0 \times I_e$</span> 调节；</li>
+              <li>• <strong>画法 B（串在电机 U1/V1/W1 相线支路上）</strong>：三角形运行时，流过每相绕组的电流只有线电流的 $1/\sqrt{3}$，此时 FR 整定电流需调为 <span class="text-cyan-300 font-mono font-bold">$0.58 \times I_e$</span>（即 $I_e / \sqrt{3}$）。</li>
+            </ul>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 text-xs text-cyan-300/90 font-mono">
+            记住口诀：装总线上调 1.0 倍，装相线上调 0.58 倍
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-5 text-center text-xs text-slate-500">
+    三相异步电动机星三角（Y-Δ）降压启动交互教学实验室 · 专为 EPLAN Electric P8 与西门子 PLC 学习打造
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 元器件点名册数据与交互高亮逻辑
+    // =========================================================================
+    const ROSTER_DATA = [
+      {
+        id: 'QF',
+        code: 'QF',
+        name: '断路器（空气开关）',
+        role: '主电源总闸 + 短路/过载保护',
+        contacts: '主触点 1/2, 3/4, 5/6',
+        color: 'rose',
+        targets: ['comp-QF'],
+        explain: '【QF 断路器】整个电路的总门卫。手动合闸后，380V 三相电才能进入主回路；一旦发生严重短路，内部电磁脱扣器会瞬间跳闸切断电源。'
+      },
+      {
+        id: 'FU',
+        code: 'FU',
+        name: '熔断器（保险丝）',
+        role: '控制回路短路保护',
+        contacts: '串联在控制相线 L1 入口',
+        color: 'orange',
+        targets: ['comp-FU'],
+        explain: '【FU 熔断器】专门保护右侧细线控制回路的“保险丝”。因为控制回路导线较细，若接触器线圈烧毁短路，FU 熔芯会迅速熔断保护线路。'
+      },
+      {
+        id: 'FR',
+        code: 'FR',
+        name: '热继电器',
+        role: '电机长期过载（发热）保护',
+        contacts: '热元件串主回路；常闭 95/96 串控制回路',
+        color: 'amber',
+        targets: ['comp-FR-main', 'comp-FR-ctrl'],
+        explain: '【FR 热继电器】电机“防发烧卫士”。如果机械卡阻导致电机长期过载电流偏大，主回路双金属片受热弯曲，顶开控制回路的常闭触点 95/96，让所有接触器断电停机。'
+      },
+      {
+        id: 'SB1',
+        code: 'SB1',
+        name: '停止按钮（红色）',
+        role: '人工切断控制回路停机',
+        contacts: '常闭触点 11/12（尾数 1-2 代表常闭）',
+        color: 'rose',
+        targets: ['comp-SB1'],
+        explain: '【SB1 停止按钮】遵循 IEC 标准，常闭触点编号为 11/12。平时处于闭合导通状态，按下时断开，切断 KM1 自锁电流，电机惯性停转。'
+      },
+      {
+        id: 'SB2',
+        code: 'SB2',
+        name: '启动按钮（绿色）',
+        role: '触发星三角启动流程',
+        contacts: '常开触点 13/14（尾数 3-4 代表常开）',
+        color: 'emerald',
+        targets: ['comp-SB2'],
+        explain: '【SB2 启动按钮】常开触点编号为 13/14。手指按下瞬间接通控制回路，让 KM1、KT 和 KM2 同时吸合；松手后靠 KM1 的 13/14 辅助常开实现“自锁”。'
+      },
+      {
+        id: 'KM1',
+        code: 'KM1',
+        name: '主接触器',
+        role: '全程接通三相电源到电机首端',
+        contacts: '主触点 1~6；自锁常开 13/14；线圈 A1/A2',
+        color: 'blue',
+        targets: ['comp-KM1-main', 'comp-KM1-aux', 'comp-KM1-coil'],
+        explain: '【KM1 主接触器】劳模担当！从星形启动开始直到最终按 SB1 停机，KM1 全程保持吸合，把 L1/L2/L3 持续送到电机上端 U1/V1/W1。'
+      },
+      {
+        id: 'KM2',
+        code: 'KM2(Y)',
+        name: '星形接触器',
+        role: '启动阶段短接电机尾端成 Y 形',
+        contacts: '主触点短接 W2-U2-V2；互锁常闭 11/12',
+        color: 'amber',
+        targets: ['comp-KM2-main', 'comp-KM2-coil', 'comp-KM2-interlock'],
+        explain: '【KM2 星形接触器】只在启动前几秒工作！吸合后把电机下端 W2/U2/V2 短接成中性点，使每相绕组只承受 220V 降压启动；延时一到立刻断开。'
+      },
+      {
+        id: 'KM3',
+        code: 'KM3(Δ)',
+        name: '三角形接触器',
+        role: '运行阶段首尾相连构成 Δ 全压',
+        contacts: '主触点闭合 Δ；自锁 13/14；互锁 11/12；切KT 21/22',
+        color: 'cyan',
+        targets: ['comp-KM3-main', 'comp-KM3-coil', 'comp-KM3-self', 'comp-KM3-interlock', 'comp-KM3-nc-kt'],
+        explain: '【KM3 三角形接触器】主力运行担当！KT 延时到点、KM2 断开后，KM3 吸合并通过自身 13/14 自锁，将电机绕组首尾相连（U1-W2, V1-U2, W1-V2），投入 380V 全压运行。'
+      },
+      {
+        id: 'KT',
+        code: 'KT',
+        name: '通电延时时间继电器',
+        role: '控制降压启动持续秒数并自动切换',
+        contacts: '延时断开常闭 55/56；延时闭合常开 67/68',
+        color: 'purple',
+        targets: ['comp-KT-coil', 'comp-KT-nc', 'comp-KT-no'],
+        explain: '【KT 通电延时时间继电器】指挥官！线圈 A1/A2 得电后开始倒计时；时间一到，它的延时常闭触点 55/56 断开（踢掉 KM2），延时常开触点 67/68 闭合（接通 KM3）。'
+      }
+    ];
+
+    let activeHighlightId = null;
+
+    function renderRoster() {
+      const grid = document.getElementById('roster-grid');
+      grid.innerHTML = ROSTER_DATA.map(item => `
+        <button onclick="highlightComponent('${item.id}')" id="card-${item.id}"
+          class="roster-card text-left rounded-xl bg-slate-950/80 hover:bg-slate-800/90 border border-slate-800 p-3 transition-all flex flex-col justify-between gap-1.5">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono font-bold text-xs border border-slate-700">${item.code}</span>
+            <span class="text-[10px] text-slate-400">点击定位</span>
+          </div>
+          <div class="text-sm font-bold text-white mt-0.5">${item.name}</div>
+          <div class="text-xs text-slate-400 line-clamp-1">${item.role}</div>
+          <div class="text-[11px] font-mono text-purple-300/90 bg-slate-900/90 px-2 py-1 rounded border border-slate-800/80 mt-1">
+            ${item.contacts}
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function highlightComponent(id) {
+      // 清除所有旧高亮
+      document.querySelectorAll('.comp-highlight').forEach(el => el.classList.remove('comp-highlight'));
+      document.querySelectorAll('.roster-card').forEach(el => {
+        el.classList.remove('border-purple-500', 'bg-purple-950/30');
+        el.classList.add('border-slate-800');
+      });
+
+      const badge = document.getElementById('detail-badge');
+      const title = document.getElementById('detail-title');
+      const desc = document.getElementById('detail-desc');
+
+      if (!id || activeHighlightId === id) {
+        activeHighlightId = null;
+        badge.textContent = '全部';
+        title.textContent = '点击上方任意元器件卡片，查看它在 EPLAN 中的触点代号与分工';
+        desc.textContent = '电路图里虽然画了很多符号，但按功能只分两大阵营：左侧粗线是“干重活的主回路”，右侧细线是“发号施令的控制回路”。';
+        return;
+      }
+
+      activeHighlightId = id;
+      const item = ROSTER_DATA.find(x => x.id === id);
+      if (!item) return;
+
+      const card = document.getElementById(`card-${id}`);
+      if (card) {
+        card.classList.remove('border-slate-800');
+        card.classList.add('border-purple-500', 'bg-purple-950/30');
+      }
+
+      item.targets.forEach(targetId => {
+        const el = document.getElementById(targetId);
+        if (el) el.classList.add('comp-highlight');
+      });
+
+      badge.textContent = item.code;
+      title.textContent = `${item.name} —— ${item.role}（${item.contacts}）`;
+      desc.textContent = item.explain;
+    }
+
+    // =========================================================================
+    // 2. 绕组 Y vs Δ 对比交互
+    // =========================================================================
+    function setWindingCompare(mode) {
+      const btnY = document.getElementById('btn-compare-y');
+      const btnD = document.getElementById('btn-compare-d');
+      const grpY = document.getElementById('group-winding-y');
+      const grpD = document.getElementById('group-winding-d');
+      const card = document.getElementById('winding-explain-card');
+
+      if (mode === 'Y') {
+        btnY.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-amber-500 text-slate-950 transition';
+        btnD.className = 'px-3 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition';
+        grpY.classList.remove('hidden');
+        grpD.classList.add('hidden');
+        card.className = 'rounded-xl bg-slate-900/70 border border-amber-500/30 p-4 space-y-2.5';
+        card.innerHTML = `
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold">
+            当前查看：星形（Y）降压接法
+          </div>
+          <h4 class="text-base font-bold text-white">像“两个人分担 380V 电压”</h4>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            在启动阶段，<strong>KM1</strong> 把 L1、L2、L3 接到线圈头部（U1、V1、W1），同时 <strong>KM2</strong> 吸合，把线圈尾部（U2、V2、W2）用铜排短接在一起。
+          </p>
+          <div class="rounded-lg bg-slate-950 p-3 text-xs space-y-1 text-slate-300 border border-slate-800">
+            <div>• <strong>电压变化</strong>：每相线圈只分到 <span class="text-amber-400 font-mono font-bold">220V</span>（降为 57.7%）；</div>
+            <div>• <strong>电流变化</strong>：对外吸收的线电流降为全压的 <span class="text-emerald-400 font-mono font-bold">1/3</span>，轻松躲过跳闸；</div>
+            <div>• <strong>代价</strong>：启动力矩也降为 <span class="text-purple-300 font-mono font-bold">1/3</span>，所以不能带重负载启动。</div>
+          </div>
+        `;
+      } else {
+        btnD.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-cyan-500 text-slate-950 transition';
+        btnY.className = 'px-3 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition';
+        grpD.classList.remove('hidden');
+        grpY.classList.add('hidden');
+        card.className = 'rounded-xl bg-slate-900/70 border border-cyan-500/30 p-4 space-y-2.5';
+        card.innerHTML = `
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-semibold">
+            当前查看：三角形（Δ）全压运行接法
+          </div>
+          <h4 class="text-base font-bold text-white">每个线圈直接吃满 380V 额定电压</h4>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            当电机转速爬升到接近额定转速（约 80%~90%）时，<strong>KM2 断开</strong>解除尾端短接，<strong>KM3 吸合</strong>把 U2-V1、V2-W1、W2-U1 首尾相连形成闭合三角形。
+          </p>
+          <div class="rounded-lg bg-slate-950 p-3 text-xs space-y-1 text-slate-300 border border-slate-800">
+            <div>• <strong>电压变化</strong>：每相线圈直接跨接在两根火线之间，承受 <span class="text-cyan-400 font-mono font-bold">380V</span>；</div>
+            <div>• <strong>电流与功率</strong>：进入正常额定运行状态，输出 <span class="text-emerald-400 font-mono font-bold">100%</span> 额定功率带负载工作；</div>
+            <div>• <strong>关键动作</strong>：KM3 吸合后顺带切断 KT 时间继电器线圈，既省电又延长寿命。</div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 3. 电路仿真状态机与 SVG 动态渲染引擎
+    // =========================================================================
+    const simState = {
+      mode: 'auto',         // 'auto' | 'step'
+      qfClosed: false,      // 总断路器 QF
+      frTripped: false,     // 热继电器 FR 过载动作
+      sb2Pressed: false,    // SB2 瞬时按下视觉
+      sb1Pressed: false,    // SB1 瞬时按下视觉
+      km1: false,           // 主接触器
+      km2: false,           // 星形接触器
+      km3: false,           // 三角形接触器
+      kt: false,            // 时间继电器线圈
+      ktElapsed: 0,         // 已计时秒数
+      ktDuration: 5,        // 设定延时秒数
+      shortFault: false,    // 演示无互锁短路故障
+      timerHandle: null
+    };
+
+    function setSimMode(mode) {
+      simState.mode = mode;
+      const autoBtn = document.getElementById('mode-auto-btn');
+      const stepBtn = document.getElementById('mode-step-btn');
+      const autoCtrl = document.getElementById('auto-controls');
+      const stepCtrl = document.getElementById('step-controls');
+      const delaySel = document.getElementById('delay-selector');
+
+      if (mode === 'auto') {
+        autoBtn.className = 'px-3 py-1.5 rounded-md font-semibold bg-cyan-600 text-white transition';
+        stepBtn.className = 'px-3 py-1.5 rounded-md font-semibold text-slate-300 hover:text-white transition';
+        autoCtrl.classList.remove('hidden');
+        autoCtrl.classList.add('grid');
+        stepCtrl.classList.add('hidden');
+        stepCtrl.classList.remove('grid');
+        delaySel.classList.remove('opacity-40', 'pointer-events-none');
+      } else {
+        stepBtn.className = 'px-3 py-1.5 rounded-md font-semibold bg-cyan-600 text-white transition';
+        autoBtn.className = 'px-3 py-1.5 rounded-md font-semibold text-slate-300 hover:text-white transition';
+        stepCtrl.classList.remove('hidden');
+        stepCtrl.classList.add('grid');
+        autoCtrl.classList.add('hidden');
+        autoCtrl.classList.remove('grid');
+        delaySel.classList.add('opacity-40', 'pointer-events-none');
+        stopKtTimer();
+      }
+      renderCircuit();
+    }
+
+    function updateKtDuration() {
+      simState.ktDuration = Number(document.getElementById('kt-duration-select').value);
+      renderCircuit();
+    }
+
+    function stopKtTimer() {
+      if (simState.timerHandle) {
+        clearInterval(simState.timerHandle);
+        simState.timerHandle = null;
+      }
+    }
+
+    function startKtTimer() {
+      stopKtTimer();
+      simState.ktElapsed = 0;
+      simState.timerHandle = setInterval(() => {
+        if (!simState.kt || !simState.qfClosed || simState.frTripped) {
+          stopKtTimer();
+          return;
+        }
+        simState.ktElapsed = Math.min(simState.ktDuration, +(simState.ktElapsed + 0.1).toFixed(1));
+        if (simState.ktElapsed >= simState.ktDuration) {
+          // KT 延时时间到！先断开 KM2，再吸合 KM3 并自锁，同时切断 KT
+          stopKtTimer();
+          simState.km2 = false;
+          simState.km3 = true;
+          simState.kt = false;
+        }
+        renderCircuit();
+      }, 100);
+    }
+
+    function toggleQF() {
+      simState.shortFault = false;
+      simState.qfClosed = !simState.qfClosed;
+      if (!simState.qfClosed) {
+        stopKtTimer();
+        simState.km1 = false;
+        simState.km2 = false;
+        simState.km3 = false;
+        simState.kt = false;
+        simState.ktElapsed = 0;
+      }
+      renderCircuit();
+    }
+
+    function pressSB2() {
+      simState.shortFault = false;
+      if (!simState.qfClosed) {
+        flashNarration('⚠️ <strong>总断路器 QF 还没合闸！</strong>请先点击【1. 总断路器 QF】合闸送电，再按绿色启动按钮 SB2。');
+        return;
+      }
+      if (simState.frTripped) {
+        flashNarration('⚠️ <strong>热继电器 FR 处于过载保护脱扣状态！</strong>常闭触点 95/96 已断开，请先点击【4. 故障模拟 FR】复位后再启动。');
+        return;
+      }
+      if (simState.km1) return; // 已经在运行中
+
+      // 模拟手指按下 SB2 瞬时动作
+      simState.sb2Pressed = true;
+      simState.km1 = true;
+      simState.km2 = true;
+      simState.km3 = false;
+      simState.kt = true;
+      simState.ktElapsed = 0;
+
+      if (simState.mode === 'auto') {
+        startKtTimer();
+      }
+      renderCircuit();
+
+      setTimeout(() => {
+        simState.sb2Pressed = false;
+        renderCircuit();
+      }, 350);
+    }
+
+    function pressSB1() {
+      simState.shortFault = false;
+      simState.sb1Pressed = true;
+      stopKtTimer();
+      simState.km1 = false;
+      simState.km2 = false;
+      simState.km3 = false;
+      simState.kt = false;
+      simState.ktElapsed = 0;
+      renderCircuit();
+
+      setTimeout(() => {
+        simState.sb1Pressed = false;
+        renderCircuit();
+      }, 350);
+    }
+
+    function toggleFR() {
+      simState.shortFault = false;
+      simState.frTripped = !simState.frTripped;
+      if (simState.frTripped) {
+        stopKtTimer();
+        simState.km1 = false;
+        simState.km2 = false;
+        simState.km3 = false;
+        simState.kt = false;
+        simState.ktElapsed = 0;
+      }
+      renderCircuit();
+    }
+
+    // 单步教学模式跳转
+    function jumpToStep(stepIdx) {
+      stopKtTimer();
+      simState.shortFault = false;
+      simState.sb2Pressed = false;
+      simState.sb1Pressed = false;
+
+      document.querySelectorAll('.step-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-cyan-400');
+        if (Number(btn.dataset.step) === stepIdx) {
+          btn.classList.add('ring-2', 'ring-cyan-400');
+        }
+      });
+
+      switch (stepIdx) {
+        case 0: // 断电初始
+          simState.qfClosed = false;
+          simState.frTripped = false;
+          simState.km1 = simState.km2 = simState.km3 = simState.kt = false;
+          simState.ktElapsed = 0;
+          break;
+        case 1: // 合上 QF
+          simState.qfClosed = true;
+          simState.frTripped = false;
+          simState.km1 = simState.km2 = simState.km3 = simState.kt = false;
+          simState.ktElapsed = 0;
+          break;
+        case 2: // 星形降压启动
+          simState.qfClosed = true;
+          simState.frTripped = false;
+          simState.sb2Pressed = true;
+          simState.km1 = true;
+          simState.km2 = true;
+          simState.km3 = false;
+          simState.kt = true;
+          simState.ktElapsed = +(simState.ktDuration * 0.5).toFixed(1);
+          setTimeout(() => { simState.sb2Pressed = false; renderCircuit(); }, 400);
+          break;
+        case 3: // 切换三角形运行
+          simState.qfClosed = true;
+          simState.frTripped = false;
+          simState.km1 = true;
+          simState.km2 = false;
+          simState.km3 = true;
+          simState.kt = false;
+          simState.ktElapsed = simState.ktDuration;
+          break;
+        case 4: // 按 SB1 停机
+          simState.qfClosed = true;
+          simState.frTripped = false;
+          simState.sb1Pressed = true;
+          simState.km1 = simState.km2 = simState.km3 = simState.kt = false;
+          simState.ktElapsed = 0;
+          setTimeout(() => { simState.sb1Pressed = false; renderCircuit(); }, 400);
+          break;
+        case 5: // FR 过载保护
+          simState.qfClosed = true;
+          simState.frTripped = true;
+          simState.km1 = simState.km2 = simState.km3 = simState.kt = false;
+          simState.ktElapsed = 0;
+          break;
+      }
+      renderCircuit();
+    }
+
+    // 模拟无互锁 KM2+KM3 同时吸合短路炸机警告
+    function triggerShortCircuitDemo() {
+      stopKtTimer();
+      simState.qfClosed = true;
+      simState.frTripped = false;
+      simState.km1 = true;
+      simState.km2 = true;
+      simState.km3 = true;
+      simState.kt = false;
+      simState.shortFault = true;
+      document.getElementById('sec-simulator').scrollIntoView({ behavior: 'smooth' });
+      renderCircuit();
+    }
+
+    function flashNarration(htmlText) {
+      const box = document.getElementById('live-narration');
+      box.innerHTML = htmlText;
+    }
+
+    // 设置导线 CSS 类名辅助函数
+    function setWireClass(id, cls) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.setAttribute('class', cls);
+    }
+
+    // 更新指示灯辅助函数
+    function setLamp(id, active, colorClass) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const dot = el.querySelector('span');
+      const title = el.querySelector('div > div:first-child');
+      if (active) {
+        el.className = `rounded-lg bg-slate-900 border ${colorClass.border} px-2 py-1.5 flex items-center gap-2 shadow-sm`;
+        dot.className = `w-2.5 h-2.5 rounded-full ${colorClass.dot} animate-pulse`;
+        title.className = `text-xs font-mono font-bold ${colorClass.text}`;
+      } else {
+        el.className = 'rounded-lg bg-slate-900 border border-slate-800 px-2 py-1.5 flex items-center gap-2';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-600';
+        title.className = 'text-xs font-mono font-bold text-slate-400';
+      }
+    }
+
+    // 核心渲染函数：同步 SVG 触点、电流动画、仪表数值与解说文案
+    function renderCircuit() {
+      const { qfClosed, frTripped, sb2Pressed, sb1Pressed, km1, km2, km3, kt, ktElapsed, ktDuration, shortFault } = simState;
+
+      // 1. 更新按钮文字
+      const qfLabel = document.getElementById('btn-qf-label');
+      const frLabel = document.getElementById('btn-fr-label');
+      qfLabel.textContent = qfClosed ? '当前：已合闸（点击断开）' : '当前：断开（点击合闸）';
+      qfLabel.className = qfClosed ? 'text-sm font-bold text-emerald-400 mt-0.5' : 'text-sm font-bold text-rose-400 mt-0.5';
+
+      frLabel.textContent = frTripped ? '已脱扣（点击复位）' : '模拟过载跳闸';
+      frLabel.className = frTripped ? 'text-sm font-bold text-red-400 mt-0.5 animate-pulse' : 'text-sm font-bold text-amber-400 mt-0.5';
+
+      // 2. 更新 SVG 机械触点开合姿态
+      // QF 触点
+      ['qf-blade-1', 'qf-blade-2', 'qf-blade-3'].forEach((id, i) => {
+        const x = 110 + i * 60;
+        const el = document.getElementById(id);
+        el.setAttribute('x2', qfClosed ? x : x - 14);
+        el.setAttribute('y2', qfClosed ? 135 : 140);
+        el.setAttribute('stroke', qfClosed ? '#34d399' : '#94a3b8');
+      });
+
+      // KM1 主触点
+      ['km1-main-1', 'km1-main-2', 'km1-main-3'].forEach((id, i) => {
+        const x = 110 + i * 60;
+        const el = document.getElementById(id);
+        el.setAttribute('x2', km1 ? x : x - 13);
+        el.setAttribute('y2', km1 ? 215 : 222);
+        el.setAttribute('stroke', km1 ? (km3 ? '#22d3ee' : '#fbbf24') : '#94a3b8');
+      });
+
+      // KM2 主触点
+      ['km2-main-1', 'km2-main-2', 'km2-main-3'].forEach((id, i) => {
+        const x = 110 + i * 60;
+        const el = document.getElementById(id);
+        el.setAttribute('x2', km2 ? x : x - 13);
+        el.setAttribute('y2', km2 ? 555 : 559);
+        el.setAttribute('stroke', km2 ? (shortFault ? '#ef4444' : '#fbbf24') : '#94a3b8');
+      });
+
+      // KM3 主触点
+      ['km3-main-1', 'km3-main-2', 'km3-main-3'].forEach((id, i) => {
+        const x = 380 + i * 60;
+        const el = document.getElementById(id);
+        el.setAttribute('x2', km3 ? x : x - 13);
+        el.setAttribute('y2', km3 ? 285 : 288);
+        el.setAttribute('stroke', km3 ? (shortFault ? '#ef4444' : '#22d3ee') : '#94a3b8');
+      });
+
+      // 控制回路各触点
+      // FR 常闭 95-96
+      const frBlade = document.getElementById('fr-nc-blade');
+      frBlade.setAttribute('x2', frTripped ? 648 : 668);
+      frBlade.setAttribute('stroke', frTripped ? '#ef4444' : '#34d399');
+
+      // SB1 常闭 11-12
+      const sb1Blade = document.getElementById('sb1-nc-blade');
+      sb1Blade.setAttribute('x2', sb1Pressed ? 648 : 668);
+      sb1Blade.setAttribute('stroke', sb1Pressed ? '#f43f5e' : '#34d399');
+
+      // SB2 常开 13-14
+      const sb2Blade = document.getElementById('sb2-no-blade');
+      sb2Blade.setAttribute('x2', sb2Pressed ? 660 : 649);
+      sb2Blade.setAttribute('stroke', sb2Pressed ? '#34d399' : '#94a3b8');
+
+      // KM1 辅助常开 13-14
+      const km1NoBlade = document.getElementById('km1-no-blade');
+      km1NoBlade.setAttribute('x2', km1 ? 755 : 744);
+      km1NoBlade.setAttribute('stroke', km1 ? '#34d399' : '#94a3b8');
+
+      // KM3 切 KT 常闭 21-22
+      const km3NcKt = document.getElementById('km3-nc-kt-blade');
+      km3NcKt.setAttribute('x2', km3 ? 744 : 763);
+      km3NcKt.setAttribute('stroke', km3 ? '#64748b' : '#34d399');
+
+      // KT 延时常闭 55-56 (当 km3 运行或刚切换断开时张开)
+      const ktNcOpen = (!kt && km3);
+      const ktNcBlade = document.getElementById('kt-nc-blade');
+      ktNcBlade.setAttribute('x2', ktNcOpen ? 853 : 873);
+      ktNcBlade.setAttribute('stroke', ktNcOpen ? '#64748b' : '#34d399');
+
+      // KM3 互锁常闭 11-12
+      const km3LockBlade = document.getElementById('km3-nc-lock-blade');
+      km3LockBlade.setAttribute('x2', km3 ? 853 : 873);
+      km3LockBlade.setAttribute('stroke', km3 ? '#ef4444' : '#34d399');
+
+      // KT 延时常开 67-68
+      const ktNoBlade = document.getElementById('kt-no-blade');
+      ktNoBlade.setAttribute('x2', (kt && ktElapsed >= ktDuration) ? 990 : 979);
+
+      // KM3 自锁常开 13-14
+      const km3SelfBlade = document.getElementById('km3-no-self-blade');
+      km3SelfBlade.setAttribute('x2', km3 ? 1065 : 1054);
+      km3SelfBlade.setAttribute('stroke', km3 ? '#34d399' : '#94a3b8');
+
+      // KM2 互锁常闭 11-12
+      const km2LockBlade = document.getElementById('km2-nc-lock-blade');
+      km2LockBlade.setAttribute('x2', km2 ? 978 : 998);
+      km2LockBlade.setAttribute('stroke', km2 ? '#ef4444' : '#34d399');
+
+      // 3. 更新导线电流动画
+      const powerFlowClass = shortFault
+        ? 'wire-flow-fault'
+        : (km1 && km2 ? 'wire-flow-star' : (km1 && km3 ? 'wire-flow-delta' : 'wire-dead'));
+
+      // QF -> KM1 (只要 QF 合闸就有静态电压，有负载电流时流动)
+      ['w-qf-km1-1', 'w-qf-km1-2', 'w-qf-km1-3'].forEach(id => {
+        if (!qfClosed) setWireClass(id, 'wire-dead');
+        else if (km1 && (km2 || km3)) setWireClass(id, powerFlowClass);
+        else setWireClass(id, 'wire-live-static');
+      });
+
+      // KM1 -> FR -> Motor 上端
+      ['w-km1-fr-1', 'w-km1-fr-2', 'w-km1-fr-3', 'w-fr-motor-1', 'w-fr-motor-2', 'w-fr-motor-3'].forEach(id => {
+        if (qfClosed && km1 && (km2 || km3)) setWireClass(id, powerFlowClass);
+        else if (qfClosed && km1) setWireClass(id, 'wire-live-static');
+        else setWireClass(id, 'wire-dead');
+      });
+
+      // Motor 下端 -> KM2 星形短接
+      const starFlow = shortFault ? 'wire-flow-fault' : (qfClosed && km1 && km2 ? 'wire-flow-star' : 'wire-dead');
+      ['w-motor-km2-1', 'w-motor-km2-2', 'w-motor-km2-3', 'w-star-bar', 'w-star-bar2', 'w-star-bar3', 'w-star-short'].forEach(id => {
+        setWireClass(id, starFlow);
+      });
+
+      // KM3 三角形支路
+      const deltaFlow = shortFault ? 'wire-flow-fault' : (qfClosed && km1 && km3 ? 'wire-flow-delta' : 'wire-dead');
+      ['w-km3-bot-1', 'w-km3-bot-2', 'w-km3-bot-3', 'w-km3-top-1', 'w-km3-top-2', 'w-km3-top-3'].forEach(id => {
+        setWireClass(id, deltaFlow);
+      });
+
+      // 控制回路通电状态
+      const ctrlReady = qfClosed && !frTripped && !sb1Pressed;
+      setWireClass('w-ctrl-fu-fr', qfClosed ? 'wire-live-static' : 'wire-dead');
+      setWireClass('w-ctrl-fr-sb1', (qfClosed && !frTripped) ? 'wire-live-static' : 'wire-dead');
+      setWireClass('w-ctrl-sb1-node', ctrlReady ? 'wire-live-static' : 'wire-dead');
+      setWireClass('w-ctrl-branch-top', ctrlReady ? 'wire-live-static' : 'wire-dead');
+      setWireClass('w-ctrl-sb2-top', ctrlReady ? 'wire-live-static' : 'wire-dead');
+      setWireClass('w-km1-aux-top', ctrlReady ? 'wire-live-static' : 'wire-dead');
+
+      const ctrlActive = ctrlReady && (sb2Pressed || km1);
+      setWireClass('w-ctrl-sb2-bot', (ctrlReady && sb2Pressed) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-km1-aux-bot', (ctrlReady && km1) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-ctrl-bus-mid', ctrlActive ? 'wire-flow-ctrl' : 'wire-dead');
+
+      // KM1 线圈支路
+      setWireClass('w-coil-km1-top', (ctrlActive && km1) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-coil-km1-bot', (ctrlActive && km1) ? 'wire-flow-ctrl' : 'wire-dead');
+
+      // KT 线圈支路
+      setWireClass('w-kt-branch-1', (ctrlActive && !km3) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-kt-branch-2', (ctrlActive && kt) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-coil-kt-bot', (ctrlActive && kt) ? 'wire-flow-ctrl' : 'wire-dead');
+
+      // KM2 线圈支路
+      setWireClass('w-km2-branch-1', (ctrlActive && !ktNcOpen) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-km2-branch-2', (ctrlActive && !ktNcOpen && !km3) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-km2-branch-3', (ctrlActive && km2) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-coil-km2-bot', (ctrlActive && km2) ? 'wire-flow-ctrl' : 'wire-dead');
+
+      // KM3 线圈支路
+      setWireClass('w-km3-branch-1', (ctrlActive && km3) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-km3-self-top', (ctrlActive && km3) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-km3-self-1', (ctrlActive && km3) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-km3-self-2', (ctrlActive && km3) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-km3-branch-2', (ctrlActive && km3) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-km3-branch-3', (ctrlActive && km3) ? 'wire-flow-ctrl' : 'wire-dead');
+      setWireClass('w-coil-km3-bot', (ctrlActive && km3) ? 'wire-flow-ctrl' : 'wire-dead');
+
+      // 公共回线
+      setWireClass('w-ctrl-return', ctrlActive ? 'wire-flow-ctrl' : 'wire-dead');
+
+      // 线圈方框高亮
+      document.getElementById('rect-coil-km1').setAttribute('stroke', km1 ? '#34d399' : '#64748b');
+      document.getElementById('rect-coil-kt').setAttribute('stroke', kt ? '#a855f7' : '#64748b');
+      document.getElementById('rect-coil-km2').setAttribute('stroke', km2 ? '#fbbf24' : '#64748b');
+      document.getElementById('rect-coil-km3').setAttribute('stroke', km3 ? '#22d3ee' : '#64748b');
+
+      // 4. 更新指示灯
+      setLamp('lamp-km1', km1, { border: 'border-emerald-500/60', dot: 'bg-emerald-400', text: 'text-emerald-300' });
+      setLamp('lamp-km2', km2, { border: 'border-amber-500/60', dot: 'bg-amber-400', text: 'text-amber-300' });
+      setLamp('lamp-km3', km3, { border: 'border-cyan-500/60', dot: 'bg-cyan-400', text: 'text-cyan-300' });
+      setLamp('lamp-kt', kt, { border: 'border-purple-500/60', dot: 'bg-purple-400', text: 'text-purple-300' });
+
+      // 5. 更新数字仪表、转子转速与白话解说
+      const meterV = document.getElementById('meter-voltage');
+      const meterConn = document.getElementById('meter-conn');
+      const meterI = document.getElementById('meter-current');
+      const meterINote = document.getElementById('meter-current-note');
+      const meterT = document.getElementById('meter-torque');
+      const meterRpm = document.getElementById('meter-rpm');
+      const rotor = document.getElementById('motor-rotor-graphic');
+      const rotorTxt = document.getElementById('rotor-status-text');
+      const stageBadge = document.getElementById('sim-stage-badge');
+      const ktTimer = document.getElementById('kt-timer-display');
+
+      ktTimer.textContent = `KT 计时: ${ktElapsed.toFixed(1)}s / ${ktDuration.toFixed(1)}s`;
+
+      if (shortFault) {
+        stageBadge.textContent = '⚠️ 致命故障：KM2 与 KM3 同时吸合短路！';
+        stageBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white animate-pulse';
+        meterV.textContent = '短路 0V';
+        meterV.className = 'text-base sm:text-lg font-mono font-bold text-red-400 mt-0.5';
+        meterConn.textContent = '三相金属性短路';
+        meterI.textContent = '> 20 Ie';
+        meterI.className = 'text-base sm:text-lg font-mono font-bold text-red-400 mt-0.5';
+        meterINote.textContent = '严重短路电流！';
+        meterT.textContent = '0 %';
+        meterRpm.textContent = '0 rpm';
+        rotor.style.setProperty('--spin-duration', '0s');
+        rotorTxt.textContent = '故障跳闸';
+        flashNarration('🚨 <strong>极度危险演示：</strong>因为缺少电气互锁，KM2 和 KM3 同时吸合，导致三相电源 L1-L2-L3 直接短接炸机！实际电路中靠它们各自的<strong>常闭触点（11/12）互锁</strong>彻底杜绝此情况。点击【停止按钮 SB1】或【QF】复位。');
+        return;
+      }
+
+      if (frTripped) {
+        stageBadge.textContent = '🛑 保护动作：FR 热继电器过载脱扣';
+        stageBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-600 text-white';
+        meterV.textContent = '0 V';
+        meterV.className = 'text-base sm:text-lg font-mono font-bold text-slate-400 mt-0.5';
+        meterConn.textContent = '保护切断';
+        meterI.textContent = '0.0 Ie';
+        meterI.className = 'text-base sm:text-lg font-mono font-bold text-slate-400 mt-0.5';
+        meterINote.textContent = '95/96 已断开';
+        meterT.textContent = '0 %';
+        meterRpm.textContent = '0 rpm';
+        rotor.style.setProperty('--spin-duration', '0s');
+        rotorTxt.textContent = '过载停机';
+        flashNarration('🛡️ <strong>FR 热继电器保护已触发：</strong>模拟电机长期过载发热，FR 串联在控制回路中的<strong>常闭触点（95/96）断开</strong>，切断所有接触器线圈电源，保护电机不被烧毁。再次点击【4. 故障模拟 FR】可复位。');
+        return;
+      }
+
+      if (!qfClosed) {
+        stageBadge.textContent = '状态 ①：总断路器 QF 断开（全系统断电）';
+        stageBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700';
+        meterV.textContent = '0 V';
+        meterV.className = 'text-base sm:text-lg font-mono font-bold text-slate-400 mt-0.5';
+        meterConn.textContent = '电源未合闸';
+        meterI.textContent = '0.0 Ie';
+        meterI.className = 'text-base sm:text-lg font-mono font-bold text-slate-400 mt-0.5';
+        meterINote.textContent = '无电流';
+        meterT.textContent = '0 %';
+        meterRpm.textContent = '0 rpm';
+        rotor.style.setProperty('--spin-duration', '0s');
+        rotorTxt.textContent = '转子静止';
+        flashNarration('👉 <strong>第一步：</strong>系统当前完全断电。请点击【1. 总断路器 QF】（或直接点击图纸上的 QF 符号）合闸送电。');
+      } else if (!km1) {
+        stageBadge.textContent = '状态 ②：QF 已合闸，控制回路待命';
+        stageBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-700/60';
+        meterV.textContent = '0 V';
+        meterV.className = 'text-base sm:text-lg font-mono font-bold text-slate-400 mt-0.5';
+        meterConn.textContent = 'KM1 未吸合';
+        meterI.textContent = '0.0 Ie';
+        meterI.className = 'text-base sm:text-lg font-mono font-bold text-slate-400 mt-0.5';
+        meterINote.textContent = '待机中';
+        meterT.textContent = '0 %';
+        meterRpm.textContent = '0 rpm';
+        rotor.style.setProperty('--spin-duration', '0s');
+        rotorTxt.textContent = '待机静止';
+        flashNarration('✅ <strong>电源已送至 KM1 上口与控制回路：</strong>此时按【2. 启动按钮 SB2】（或点击图纸上的绿色 SB2），电机将先进入<strong>星形（Y）降压启动</strong>！');
+      } else if (km1 && km2) {
+        stageBadge.textContent = '状态 ③：星形（Y）降压启动中（220V）';
+        stageBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-slate-950';
+        meterV.textContent = '220 V';
+        meterV.className = 'text-base sm:text-lg font-mono font-bold text-amber-400 mt-0.5';
+        meterConn.textContent = 'Y 形星接 (1/√3)';
+        meterI.textContent = '~2.0 Ie';
+        meterI.className = 'text-base sm:text-lg font-mono font-bold text-amber-400 mt-0.5';
+        meterINote.textContent = '仅为全压的 1/3';
+        meterT.textContent = '33 %';
+        meterRpm.textContent = '爬升中 ~1180 rpm';
+        rotor.style.setProperty('--spin-duration', '1.8s');
+        rotorTxt.textContent = 'Y 降压加速中';
+        flashNarration(`🟡 <strong>正在星形（Y）降压启动：</strong><strong>KM1</strong> 接通电源首端，<strong>KM2</strong> 将电机尾端短接成星形，每相绕组仅承受 <strong>220V</strong>，启动电流降至全压的 1/3！<strong>KT</strong> 正在倒计时（${ktElapsed.toFixed(1)}s / ${ktDuration}s）...`);
+      } else if (km1 && km3) {
+        stageBadge.textContent = '状态 ④：三角形（Δ）全压正常运行（380V）';
+        stageBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500 text-slate-950';
+        meterV.textContent = '380 V';
+        meterV.className = 'text-base sm:text-lg font-mono font-bold text-cyan-400 mt-0.5';
+        meterConn.textContent = 'Δ 形三角全压';
+        meterI.textContent = '1.0 Ie';
+        meterI.className = 'text-base sm:text-lg font-mono font-bold text-emerald-400 mt-0.5';
+        meterINote.textContent = '额定平稳电流';
+        meterT.textContent = '100 %';
+        meterRpm.textContent = '额定 1480 rpm';
+        rotor.style.setProperty('--spin-duration', '0.55s');
+        rotorTxt.textContent = 'Δ 全速运转';
+        flashNarration('🔵 <strong>已自动切换为三角形（Δ）全压运行：</strong>KT 延时到点后，<strong>KM2 断开</strong>解除尾端短接，<strong>KM3 吸合并通过自身 13/14 自锁</strong>，同时切断 KT 线圈省电！电机每相承受完整 <strong>380V</strong>，输出 100% 功率平稳运转。可按【3. 停止按钮 SB1】随时停机。');
+      }
+    }
+
+    // 页面初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      renderRoster();
+      renderCircuit();
+    });
+  </script>
+</body>
+</html>
