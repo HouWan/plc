@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>西门子 S7-200 SMART 常用梯形图指令“代码条件翻译官”与实时能流仿真实验室</title>
+  <style>
+    /* =========================================================================
+       全局深色工控面板科技风视觉系统（零外部依赖，纯原生 CSS）
+       ========================================================================= */
+    :root {
+      --bg-base: #070c16;
+      --bg-panel: #0f172a;
+      --bg-card: #162138;
+      --bg-elevated: #1e293b;
+      --border-subtle: #263552;
+      --border-strong: #3b527a;
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --cyan: #22d3ee;
+      --green: #10b981;
+      --green-bright: #34d399;
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --rose: #f43f5e;
+      --rose-soft: #fda4af;
+      --purple: #a78bfa;
+
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.55;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(rgba(34, 211, 238, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, #070c16 0%, #050810 100%);
+      background-size: 24px 24px, 100% 100%;
+    }
+
+    /* 顶部粘性导航 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(7, 12, 22, 0.93);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(34, 211, 238, 0.22));
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12.5px;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: all 0.16s ease;
+    }
+
+    .nav-links a:hover {
+      color: #fff;
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+    }
+
+    main {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .step-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+
+    .panel-header h2 {
+      font-size: 19.5px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* =========================================================================
+       模块零（核心笔记卡片）：常开与常闭到底有没有“默认值”？
+       ========================================================================= */
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .concept-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .concept-card.highlight-cyan {
+      border-left: 4px solid var(--cyan);
+    }
+
+    .concept-card.highlight-amber {
+      border-left: 4px solid var(--amber);
+    }
+
+    .concept-card.highlight-green {
+      border-left: 4px solid var(--green);
+    }
+
+    .concept-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .concept-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #070b13;
+      border: 1px solid var(--border-strong);
+      color: var(--cyan);
+    }
+
+    .concept-body {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .concept-body ul {
+      padding-left: 18px;
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .concept-code-mini {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: #070b13;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #a5f3fc;
+      margin-top: 4px;
+    }
+
+    .poweron-strip {
+      margin-top: 14px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.12), rgba(16, 185, 129, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      padding: 12px 15px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* =========================================================================
+       模块一：10 大常用梯形图指令“代码条件翻译官”卡片网格
+       ========================================================================= */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 14px;
+    }
+
+    .inst-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      position: relative;
+    }
+
+    .inst-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .inst-card.selected {
+      border: 2px solid var(--green);
+      background: linear-gradient(155deg, rgba(16, 185, 129, 0.14), var(--bg-card));
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.25);
+    }
+
+    .inst-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .inst-sym {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: #080d16;
+      border: 1px solid var(--border-strong);
+      color: var(--amber-bright);
+    }
+
+    .inst-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .inst-q {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .inst-rule {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .inst-code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: #070b13;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #a5f3fc;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+
+    .inst-load-hint {
+      font-size: 11px;
+      color: var(--green-bright);
+      text-align: right;
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       模块二：中部实时梯形图仿真台与等效代码双屏联动
+       ========================================================================= */
+    .sim-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 13px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      filter: brightness(1.14);
+      border-color: var(--cyan);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-active-green {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: var(--green);
+      color: var(--green-bright);
+    }
+
+    .btn-active-amber {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+
+    .btn-active-cyan {
+      background: rgba(34, 211, 238, 0.2);
+      border-color: var(--cyan);
+      color: #a5f3fc;
+    }
+
+    .seg-toggle {
+      display: inline-flex;
+      background: #070b13;
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      gap: 3px;
+    }
+
+    .seg-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-toggle button.active {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    /* 双屏核心舞台 */
+    .twin-stage {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1060px) {
+      .twin-stage {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-box {
+      background: #070b13;
+      border: 1px solid var(--border-strong);
+      border-radius: 15px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .box-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 输入位拨动开关条 */
+    .inputs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 11px 13px;
+    }
+
+    .bit-switch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #070b13;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 7px 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .bit-switch:hover {
+      border-color: var(--cyan);
+    }
+
+    .bit-switch.is-1 {
+      border-color: var(--green);
+      background: rgba(16, 185, 129, 0.15);
+    }
+
+    .bit-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: #1e293b;
+      color: var(--text-muted);
+    }
+
+    .bit-switch.is-1 .bit-pill {
+      background: var(--green);
+      color: #022c22;
+    }
+
+    /* 右侧等效代码翻译面板 */
+    .code-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 15px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .code-block {
+      background: #070b13;
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .code-line {
+      padding: 2px 8px;
+      border-radius: 5px;
+      color: var(--text-secondary);
+      border-left: 3px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .code-line.exec-true {
+      background: rgba(16, 185, 129, 0.18);
+      border-left-color: var(--green);
+      color: #ecfdf5;
+      font-weight: 700;
+    }
+
+    .code-line.exec-false {
+      background: rgba(244, 63, 94, 0.14);
+      border-left-color: var(--rose);
+      color: #ffe4e6;
+    }
+
+    .trace-log {
+      background: #070b13;
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--cyan);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .trace-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+
+    /* =========================================================================
+       模块三：底部 4 个实战组合一键加载卡片
+       ========================================================================= */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .preset-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .preset-card:hover {
+      border-color: var(--amber);
+      transform: translateY(-2px);
+    }
+
+    .preset-card.active-preset {
+      border: 2px solid var(--amber);
+      background: linear-gradient(155deg, rgba(245, 158, 11, 0.14), var(--bg-card));
+    }
+
+    .preset-tag {
+      align-self: flex-start;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--amber-bright);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #fde68a;
+      font-size: 0.92em;
+    }
+
+    footer {
+      text-align: center;
+      padding: 22px;
+      border-top: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航 -->
+  <header>
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-badge">S7-200 SMART LAD</div>
+        <div>
+          <h1>常用梯形图指令“代码条件翻译官”与实时能流仿真实验室</h1>
+          <p>用程序员最熟悉的 if / else 条件思维理解触点、初始值本质、边沿脉冲、NOT 取反与定时器计数器</p>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="#sec-init-concept">0. 触点默认值真相</a>
+        <a href="#sec-cards">1. 十大指令代码映射</a>
+        <a href="#sec-sim" style="background: #0284c7; color: #fff; border-color: #38bdf8;">2. 实时梯形图 + 代码双屏</a>
+        <a href="#sec-presets">3. 四大经典实战预设</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===================================================================== -->
+    <!-- 模块零（核心笔记）：常开 --| |-- 和常闭 --|/|-- 到底有没有“默认值”？    -->
+    <!-- ===================================================================== -->
+    <section id="sec-init-concept" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-badge">MODULE 00 · 核心概念扫盲 · “指令”与“变量位”分离原则</span>
+          <h2>常开 <code>--| |--</code> 和常闭 <code>--|/|--</code> 有默认值吗？（学习笔记精华）</h2>
+        </div>
+        <span style="font-size: 12px; color: var(--amber-bright); font-weight: 700;">结论：指令本身没有默认值，是“绑定的变量位”上电有初始状态！</span>
+      </div>
+
+      <div class="concept-grid">
+        <!-- 卡片 1：指令本身无默认值 -->
+        <div class="concept-card highlight-cyan">
+          <div class="concept-title">
+            <span>1. 触点指令本身：没有默认值</span>
+            <span class="concept-pill">纯判断函数</span>
+          </div>
+          <div class="concept-body">
+            <code>--| |--</code> 和 <code>--|/|--</code> 只是<strong>逻辑判断指令</strong>，自己不存储任何 0 或 1，也就不存在“默认值”。它们在每个扫描周期去读取你绑定的那个位（如 <code>I0.0</code>、<code>V0.1</code>、<code>M0.0</code>）当下的实时值：
+            <div class="concept-code-mini">bool check_NO(bit) { return bit == 1; } // 问：是不是1？<br>bool check_NC(bit) { return bit == 0; } // 问：是不是0？</div>
+          </div>
+        </div>
+
+        <!-- 卡片 2：绑定的变量位上电初始值 -->
+        <div class="concept-card highlight-amber">
+          <div class="concept-title">
+            <span>2. 绑定的位（I / Q / M / V）：上电有初始状态</span>
+            <span class="concept-pill">存储区初值</span>
+          </div>
+          <div class="concept-body">
+            之所以感觉上电时 <code>--|/|--</code> 好像“默认导通”，是因为<strong>被绑定的变量位上电初始通常是 <code>0</code></strong>：
+            <ul>
+              <li><strong>普通 <code>M</code> 区、<code>V</code> 区：</strong>未设掉电保持或数据块初值时，上电默认清零为 <code>0</code>。</li>
+              <li><strong>输入 <code>I</code> 区：</strong>直接由外部硬件接线和 24V 电源决定（外部常闭 NC 接通则为 <code>1</code>，常开 NO 断开则为 <code>0</code>）。</li>
+              <li><strong>输出 <code>Q</code> 区：</strong>上电初始为 <code>0</code>，等待程序扫描计算后再刷新硬件输出。</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 卡片 3：工程防坑建议 -->
+        <div class="concept-card highlight-green">
+          <div class="concept-title">
+            <span>3. 工程编程防坑：别靠“默认 0”赌状态</span>
+            <span class="concept-pill">实战规范</span>
+          </div>
+          <div class="concept-body">
+            <ul>
+              <li><strong>显式初始化：</strong>关键状态位（如“初始化完成”、“运行步序”）尽量用首次扫描位 <code>SM0.1</code> 显式复位/赋值，不要全靠“上电碰巧是 0”。</li>
+              <li><strong>掉电保持核对：</strong>若希望 <code>V</code> 或 <code>M</code> 位断电重启后仍记住原值，需在 S7-200 SMART <strong>系统块 → 保持性范围</strong> 中勾选对应地址区；否则上电后会回到 <code>0</code>。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="poweron-strip">
+        <div>
+          <strong>⚡ 刚上电瞬间速算（假设内存位 <code>V0.1</code> 初始为 <code>0</code>）：</strong>
+          <code>--| | V0.1</code> 问“<code>V0.1 == 1</code> 吗？” → 回答“不是” → <strong>不放行 (0)</strong>；
+          <code>--|/ V0.1</code> 问“<code>V0.1 == 0</code> 吗？” → 回答“是” → <strong>放行 (1)</strong>。
+        </div>
+        <button class="btn btn-active-cyan" onclick="resetSimState(); document.getElementById('sec-sim').scrollIntoView();">
+          🧪 点此模拟 PLC 刚上电 (全 0 初始态)
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 模块一：顶部指令速查手册（10 个核心常用指令代码条件映射卡片）            -->
+    <!-- ===================================================================== -->
+    <section id="sec-cards" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-badge">MODULE 01 · 拒绝死记硬背 · 程序员条件翻译字典</span>
+          <h2>西门子 S7-200 SMART 10 大常用梯形图指令映射卡片</h2>
+        </div>
+        <span style="font-size: 12px; color: var(--text-muted);">点击任意一张指令卡片，立即载入下方仿真台动手调试</span>
+      </div>
+
+      <div id="inst-cards-grid" class="cards-grid"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 模块二：中部实时梯形图仿真台与等效代码双屏联动                          -->
+    <!-- ===================================================================== -->
+    <section id="sec-sim" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-badge">MODULE 02 · 梯形图能流 × 等效代码实时双屏联动</span>
+          <h2 id="sim-scene-title">当前仿真实验：常开触点 --| |-- 教学演示</h2>
+        </div>
+        <span style="font-size: 12px; color: var(--text-muted);">绿色高亮 = 放行 (1) / 执行真分支；灰色 = 挡住 (0)</span>
+      </div>
+
+      <!-- 扫描周期控制工具栏 -->
+      <div class="sim-toolbar">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+          <span style="font-size: 12.5px; font-weight: 700; color: var(--text-muted);">PLC 扫描模式：</span>
+          <div class="seg-toggle">
+            <button id="btn-mode-auto" class="active" onclick="setScanMode('AUTO')">⚡ 连续自动扫描 (100ms/周期)</button>
+            <button id="btn-mode-step" onclick="setScanMode('STEP')">👣 单步扫描 (Step Scan · 看边沿脉冲)</button>
+          </div>
+          <button id="btn-step-once" class="btn btn-active-cyan" onclick="runSingleScan()" style="display: none;">
+            ⏭️ 执行 1 个扫描周期 (Scan +1)
+          </button>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span id="scan-counter-badge" style="font-family: var(--font-mono); font-size: 12px; color: var(--cyan);">
+            扫描周期计数: #0
+          </span>
+          <button class="btn" onclick="resetSimState()">🔄 模拟刚上电（复位所有位与定时器）</button>
+        </div>
+      </div>
+
+      <!-- 双屏舞台：左侧梯形图 + 右侧等效代码翻译 -->
+      <div class="twin-stage">
+        <!-- 左侧：交互式梯形图画布 + 输入位开关 -->
+        <div class="stage-box">
+          <div class="box-head">
+            <span id="lad-network-name">Network 1 · 梯形图（LAD）在线监控视图</span>
+            <span style="color: var(--green-bright);">● 亮绿线 = 能流放行 (1)</span>
+          </div>
+
+          <!-- SVG 梯形图主画布 -->
+          <div style="overflow-x: auto;">
+            <svg id="lad-svg" viewBox="0 0 680 250" style="width: 100%; min-width: 520px; height: auto; display: block; user-select: none;">
+              <!-- 动态由 JS 绘制当前场景的完整梯形图 -->
+            </svg>
+          </div>
+
+          <!-- 底部输入位拨动控制条 -->
+          <div>
+            <div style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 7px;">
+              🎛️ 点击下方输入位切换 0 / 1 状态（模拟现场按钮或内存位变化）：
+            </div>
+            <div id="inputs-control-bar" class="inputs-bar"></div>
+          </div>
+        </div>
+
+        <!-- 右侧：实时等效代码翻译面板与逐级信号流转日志 -->
+        <div class="code-panel">
+          <div>
+            <div class="box-head" style="margin-bottom: 10px;">
+              <span style="color: #fff; font-weight: 700;">💻 程序员视角：实时等效 if / else 代码映射</span>
+              <span style="color: var(--amber-bright);">高亮行 = 当前执行路径</span>
+            </div>
+            <div id="live-code-block" class="code-block"></div>
+          </div>
+
+          <div>
+            <div style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 7px;">
+              🔍 逐级信号流转与真值推理日志：
+            </div>
+            <div id="live-trace-log" class="trace-log"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 模块三：底部 4 个经典实战组合一键加载                                   -->
+    <!-- ===================================================================== -->
+    <section id="sec-presets" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-badge">MODULE 03 · 典型工程与疑难场景一键加载</span>
+          <h2>四大经典实战组合（含“四个常闭串联 + NOT 取反”疑难复现）</h2>
+        </div>
+        <span style="font-size: 12px; color: var(--text-muted);">点击任意实战场景，立即替换上方仿真台电路</span>
+      </div>
+
+      <div id="presets-grid" class="presets-grid"></div>
+    </section>
+
+  </main>
+
+  <footer>
+    西门子 S7-200 SMART 常用梯形图指令“代码条件翻译官”与实时能流仿真实验室 · 学习笔记修订版（纯原生离线单文件）
+  </footer>
+
+  <script>
+    /* =========================================================================
+       1. 10 大核心指令卡片数据源
+       ========================================================================= */
+    const INSTRUCTIONS = [
+      {
+        id: 'NO',
+        sym: '--| |--',
+        name: '常开触点',
+        question: '提问：位 == 1 吗？（无默认值，实时查位）',
+        rule: '位是 1 → 回答“是” → 放行 (1)；位是 0 → 回答“不是” → 挡住 (0)。上电若绑定位为 0 则挡住。',
+        code: 'if (I0.0 == 1) {\n  pass = 1; // 放行\n} else {\n  pass = 0; // 挡住\n}'
+      },
+      {
+        id: 'NC',
+        sym: '--|/| --',
+        name: '常闭触点',
+        question: '提问：位 == 0 吗？（无默认值，实时查位）',
+        rule: '位是 0 → 回答“是” → 放行 (1)；位是 1 → 回答“不是” → 挡住 (0)。上电若绑定位为 0 则放行。',
+        code: 'if (I0.0 == 0) {\n  pass = 1; // 放行\n} else {\n  pass = 0; // 挡住\n}'
+      },
+      {
+        id: 'NOT',
+        sym: '--|NOT|--',
+        name: '取反指令',
+        question: '动作：翻转前端传来的 0/1',
+        rule: '把前端传入的 0 翻转为 1，把前端传入的 1 翻转为 0（类似代码里的 !expr）。',
+        code: 'out = !in_flow;\n// 输入 0 -> 输出 1\n// 输入 1 -> 输出 0'
+      },
+      {
+        id: 'P_TRIG',
+        sym: '--|P|--',
+        name: '上升沿检测',
+        question: '提问：刚从 0 变成 1 吗？',
+        rule: '上一扫描周期为 0 且当前为 1 时，仅放行 1 个扫描周期；下一周期自动变 0。',
+        code: 'if (prev == 0 && curr == 1) {\n  pass = 1; // 单周期脉冲\n} else { pass = 0; }'
+      },
+      {
+        id: 'N_TRIG',
+        sym: '--|N|--',
+        name: '下降沿检测',
+        question: '提问：刚从 1 变成 0 吗？',
+        rule: '上一扫描周期为 1 且当前为 0 时，仅放行 1 个扫描周期；下一周期自动变 0。',
+        code: 'if (prev == 1 && curr == 0) {\n  pass = 1; // 单周期脉冲\n} else { pass = 0; }'
+      },
+      {
+        id: 'COIL',
+        sym: '-( )',
+        name: '普通输出线圈',
+        question: '动作：直接赋值 Q = in_flow',
+        rule: '前端放行 1 则输出 1；前端挡住 0 则输出 0（每周期随输入实时刷新，上电初值 0）。',
+        code: 'if (in_flow == 1) Q0.0 = 1;\nelse Q0.0 = 0;'
+      },
+      {
+        id: 'SET',
+        sym: '-(S)-',
+        name: '置位线圈 (锁存 1)',
+        question: '动作：触发即锁存为 1',
+        rule: '一旦前端放行 1，把输出置为 1 并自保持；之后前端变 0 也不掉电，直到遇到 R。',
+        code: 'if (in_flow == 1) {\n  Q0.0 = 1; // 锁存保持\n}'
+      },
+      {
+        id: 'RESET',
+        sym: '-(R)-',
+        name: '复位线圈 (清零 0)',
+        question: '动作：触发即强制清零为 0',
+        rule: '一旦前端放行 1，把目标位强制清零为 0；前端为 0 时不动作。',
+        code: 'if (in_flow == 1) {\n  Q0.0 = 0; // 强制清零\n}'
+      },
+      {
+        id: 'TON',
+        sym: '[ TON ]',
+        name: '接通延时定时器',
+        question: '提问：持续放行 1 满 PT 秒了吗？',
+        rule: '前端持续为 1 开始计时，达到设定时间 PT 后定时器位变 1；前端一旦变 0 立即清零。',
+        code: 'if (in_flow == 1) {\n  ET += dt;\n  T37 = (ET >= PT) ? 1 : 0;\n} else { ET = 0; T37 = 0; }'
+      },
+      {
+        id: 'CTU',
+        sym: '[ CTU ]',
+        name: '加计数器',
+        question: '提问：累计上升沿次数 >= PV 吗？',
+        rule: 'CU 端每次从 0 跳变为 1 时计数值 CV + 1，达到 PV 后输出变 1；R 端为 1 时清零。',
+        code: 'if (R == 1) CV = 0;\nelse if (rising(CU)) CV++;\nC0 = (CV >= PV) ? 1 : 0;'
+      }
+    ];
+
+    /* =========================================================================
+       2. 四大经典实战预设
+       ========================================================================= */
+    const PRESETS = [
+      {
+        id: 'PRESET_SEAL',
+        tag: '预设 1 · 经典启保停',
+        title: '启保停自锁回路（启动 I0.0 NO + 停止 I0.1 NC）',
+        desc: '停止按钮接外部常闭 NC（常态 I0.1=1），程序串联 --| | I0.1，按下 I0.0 启动后由 Q0.0 自锁保持。'
+      },
+      {
+        id: 'PRESET_SR',
+        tag: '预设 2 · 置位与复位',
+        title: '置位/复位优先控制（I0.0 置位 -(S)- / I0.1 复位 -(R)-）',
+        desc: '点一下 I0.0 触发 -(S)- 把 Q0.0 锁存为 1（松开仍保持），再点一下 I0.1 触发 -(R)- 清零。'
+      },
+      {
+        id: 'PRESET_4NC_NOT',
+        tag: '预设 3 · 疑难复现',
+        title: '四个常闭串联（V0.1~V0.4）+ NOT 取反 + 绿灯 Q0.3',
+        desc: '复现你的困惑：上电 V0.1~V0.4 初始全 0 时串联为 1 经 NOT 变 0（灯灭）；任意一个 V 变 1 时串联变 0 经 NOT 翻转为 1（绿灯亮）！'
+      },
+      {
+        id: 'PRESET_TON_CTU',
+        tag: '预设 4 · 定时与计数',
+        title: '接通延时定时器 TON（3.0s）+ 加计数器 CTU（3次）',
+        desc: '体验时间维度与次数维度控制：按住 I0.0 满 3 秒定时输出变 1；拨动 I0.1 累计 3 次上升沿计数输出变 1。'
+      }
+    ];
+
+    /* =========================================================================
+       3. 仿真台内核状态机
+       ========================================================================= */
+    const sim = {
+      scene: 'NO',           // 当前演示场景（指令 ID 或 PRESET ID）
+      scanMode: 'AUTO',      // 'AUTO' | 'STEP'
+      scanCount: 0,
+      bits: {
+        'I0.0': 0,
+        'I0.1': 0,
+        'V0.1': 0,
+        'V0.2': 0,
+        'V0.3': 0,
+        'V0.4': 0
+      },
+      prevBits: {
+        'I0.0': 0,
+        'I0.1': 0
+      },
+      Q00: 0,
+      Q03: 0,
+      T37: 0,
+      ET_ms: 0,
+      C0: 0,
+      CV: 0,
+      edgePulse: 0
+    };
+
+    let autoTimer = null;
+
+    function resetSimState() {
+      Object.keys(sim.bits).forEach(k => { sim.bits[k] = 0; });
+      sim.prevBits = { 'I0.0': 0, 'I0.1': 0 };
+      sim.Q00 = 0;
+      sim.Q03 = 0;
+      sim.T37 = 0;
+      sim.ET_ms = 0;
+      sim.C0 = 0;
+      sim.CV = 0;
+      sim.edgePulse = 0;
+      sim.scanCount = 0;
+
+      // 预设 1 中，停止按钮 I0.1 外部接常闭 NC，上电硬件闭合故常态为 1
+      if (sim.scene === 'PRESET_SEAL') {
+        sim.bits['I0.1'] = 1;
+      }
+      executeOneScan(false);
+    }
+
+    function selectScene(sceneId) {
+      sim.scene = sceneId;
+      resetSimState();
+      renderCardsAndPresets();
+
+      if ((sceneId === 'P_TRIG' || sceneId === 'N_TRIG') && sim.scanMode === 'AUTO') {
+        setScanMode('STEP');
+      }
+    }
+
+    function setScanMode(mode) {
+      sim.scanMode = mode;
+      document.getElementById('btn-mode-auto').className = mode === 'AUTO' ? 'active' : '';
+      document.getElementById('btn-mode-step').className = mode === 'STEP' ? 'active' : '';
+      document.getElementById('btn-step-once').style.display = mode === 'STEP' ? 'inline-flex' : 'none';
+
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+      if (mode === 'AUTO') {
+        autoTimer = setInterval(() => executeOneScan(true), 100);
+      }
+    }
+
+    function runSingleScan() {
+      executeOneScan(true);
+    }
+
+    function toggleBit(bitName) {
+      sim.bits[bitName] = sim.bits[bitName] === 1 ? 0 : 1;
+      if (sim.scanMode === 'AUTO') {
+        executeOneScan(false);
+      } else {
+        renderSimulationView();
+      }
+    }
+
+    function executeOneScan(advanceCycle) {
+      if (advanceCycle) {
+        sim.scanCount += 1;
+      }
+
+      const i00 = sim.bits['I0.0'];
+      const i01 = sim.bits['I0.1'];
+      const prev00 = sim.prevBits['I0.0'];
+      const prev01 = sim.prevBits['I0.1'];
+
+      const sc = sim.scene;
+
+      if (sc === 'NO' || sc === 'COIL') {
+        sim.Q00 = (i00 === 1) ? 1 : 0;
+      } else if (sc === 'NC') {
+        sim.Q00 = (i00 === 0) ? 1 : 0;
+      } else if (sc === 'NOT') {
+        const passNo = (i00 === 1) ? 1 : 0;
+        sim.Q00 = passNo === 1 ? 0 : 1;
+      } else if (sc === 'P_TRIG') {
+        if (advanceCycle) {
+          sim.edgePulse = (prev00 === 0 && i00 === 1) ? 1 : 0;
+          sim.Q00 = sim.edgePulse;
+        }
+      } else if (sc === 'N_TRIG') {
+        if (advanceCycle) {
+          sim.edgePulse = (prev00 === 1 && i00 === 0) ? 1 : 0;
+          sim.Q00 = sim.edgePulse;
+        }
+      } else if (sc === 'SET') {
+        if (i00 === 1) sim.Q00 = 1;
+      } else if (sc === 'RESET') {
+        if (i00 === 1) sim.Q00 = 1;
+        if (i01 === 1) sim.Q00 = 0;
+      } else if (sc === 'TON') {
+        if (i00 === 1) {
+          if (advanceCycle) sim.ET_ms = Math.min(3000, sim.ET_ms + 100);
+          sim.T37 = sim.ET_ms >= 3000 ? 1 : 0;
+        } else {
+          sim.ET_ms = 0;
+          sim.T37 = 0;
+        }
+        sim.Q00 = sim.T37;
+      } else if (sc === 'CTU') {
+        if (i01 === 1) {
+          sim.CV = 0;
+          sim.C0 = 0;
+        } else if (advanceCycle && prev00 === 0 && i00 === 1) {
+          sim.CV += 1;
+        }
+        sim.C0 = sim.CV >= 3 ? 1 : 0;
+        sim.Q00 = sim.C0;
+      } else if (sc === 'PRESET_SEAL') {
+        const stopAllow = (i01 === 1);
+        if (!stopAllow) {
+          sim.Q00 = 0;
+        } else if (i00 === 1 || sim.Q00 === 1) {
+          sim.Q00 = 1;
+        }
+      } else if (sc === 'PRESET_SR') {
+        if (i00 === 1) sim.Q00 = 1;
+        if (i01 === 1) sim.Q00 = 0;
+      } else if (sc === 'PRESET_4NC_NOT') {
+        const seriesOk = (sim.bits['V0.1'] === 0) &&
+                         (sim.bits['V0.2'] === 0) &&
+                         (sim.bits['V0.3'] === 0) &&
+                         (sim.bits['V0.4'] === 0);
+        sim.Q03 = seriesOk ? 0 : 1;
+      } else if (sc === 'PRESET_TON_CTU') {
+        if (i00 === 1) {
+          if (advanceCycle) sim.ET_ms = Math.min(3000, sim.ET_ms + 100);
+          sim.T37 = sim.ET_ms >= 3000 ? 1 : 0;
+        } else {
+          sim.ET_ms = 0;
+          sim.T37 = 0;
+        }
+        sim.Q00 = sim.T37;
+
+        if (sim.bits['V0.1'] === 1) {
+          sim.CV = 0;
+          sim.C0 = 0;
+        } else if (advanceCycle && prev01 === 0 && i01 === 1) {
+          sim.CV += 1;
+        }
+        sim.C0 = sim.CV >= 3 ? 1 : 0;
+        sim.Q03 = sim.C0;
+      }
+
+      if (advanceCycle) {
+        sim.prevBits['I0.0'] = i00;
+        sim.prevBits['I0.1'] = i01;
+      }
+
+      renderSimulationView();
+    }
+
+    /* =========================================================================
+       4. 渲染视图
+       ========================================================================= */
+    function renderCardsAndPresets() {
+      const cardsGrid = document.getElementById('inst-cards-grid');
+      cardsGrid.innerHTML = INSTRUCTIONS.map(inst => `
+        <div class="inst-card ${sim.scene === inst.id ? 'selected' : ''}" onclick="selectScene('${inst.id}')">
+          <div>
+            <div class="inst-top">
+              <span class="inst-name">${inst.name}</span>
+              <span class="inst-sym">${inst.sym}</span>
+            </div>
+            <div class="inst-q" style="margin-top: 8px;">${inst.question}</div>
+            <div class="inst-rule" style="margin-top: 4px;">${inst.rule}</div>
+          </div>
+          <div>
+            <pre class="inst-code">${inst.code}</pre>
+            <div class="inst-load-hint" style="margin-top: 6px;">
+              ${sim.scene === inst.id ? '● 当前正在仿真台演示' : '点击载入仿真台 →'}
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const presetsGrid = document.getElementById('presets-grid');
+      presetsGrid.innerHTML = PRESETS.map(p => `
+        <div class="preset-card ${sim.scene === p.id ? 'active-preset' : ''}" onclick="selectScene('${p.id}')">
+          <span class="preset-tag">${p.tag}</span>
+          <h3 style="font-size: 14.5px; color: #fff;">${p.title}</h3>
+          <p style="font-size: 12.5px; color: var(--text-secondary);">${p.desc}</p>
+          <div style="font-size: 11.5px; color: var(--amber-bright); font-weight: 700;">
+            ${sim.scene === p.id ? '● 已加载到上方仿真台' : '点击立即加载实战电路 ↑'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function getVisibleInputKeys() {
+      const sc = sim.scene;
+      if (sc === 'PRESET_4NC_NOT') return ['V0.1', 'V0.2', 'V0.3', 'V0.4'];
+      if (sc === 'PRESET_TON_CTU') return ['I0.0', 'I0.1', 'V0.1'];
+      if (sc === 'RESET' || sc === 'CTU' || sc === 'PRESET_SEAL' || sc === 'PRESET_SR') {
+        return ['I0.0', 'I0.1'];
+      }
+      return ['I0.0'];
+    }
+
+    function getBitLabel(bitKey) {
+      const sc = sim.scene;
+      if (sc === 'PRESET_SEAL') {
+        if (bitKey === 'I0.0') return '启动按钮 (常开NO)';
+        if (bitKey === 'I0.1') return '停止按钮 (常闭NC)';
+      }
+      if (sc === 'PRESET_SR') {
+        if (bitKey === 'I0.0') return '触发置位 S';
+        if (bitKey === 'I0.1') return '触发复位 R';
+      }
+      if (sc === 'CTU') {
+        if (bitKey === 'I0.0') return '计数脉冲 CU';
+        if (bitKey === 'I0.1') return '计数器复位 R';
+      }
+      if (sc === 'PRESET_TON_CTU') {
+        if (bitKey === 'I0.0') return 'TON 定时使能';
+        if (bitKey === 'I0.1') return 'CTU 计数脉冲';
+        if (bitKey === 'V0.1') return 'CTU 清零复位';
+      }
+      if (sc === 'RESET') {
+        if (bitKey === 'I0.0') return '先置位 Q0.0';
+        if (bitKey === 'I0.1') return '触发复位 -(R)-';
+      }
+      if (bitKey.startsWith('V')) return 'V区内存位 (上电初值0)';
+      return '输入信号位';
+    }
+
+    function renderSimulationView() {
+      document.getElementById('scan-counter-badge').textContent = `扫描周期计数: #${sim.scanCount}`;
+
+      const foundInst = INSTRUCTIONS.find(x => x.id === sim.scene);
+      const foundPreset = PRESETS.find(x => x.id === sim.scene);
+      document.getElementById('sim-scene-title').textContent = foundInst
+        ? `指令精讲仿真：${foundInst.name}（${foundInst.sym}）`
+        : `实战电路仿真：${foundPreset.title}`;
+
+      const keys = getVisibleInputKeys();
+      const bar = document.getElementById('inputs-control-bar');
+      bar.innerHTML = keys.map(k => {
+        const val = sim.bits[k];
+        return `
+          <div class="bit-switch ${val === 1 ? 'is-1' : ''}" onclick="toggleBit('${k}')">
+            <div>
+              <div style="font-family: var(--font-mono); font-size: 13px; font-weight: 800; color: #fff;">${k}</div>
+              <div style="font-size: 10.5px; color: var(--text-muted);">${getBitLabel(k)}</div>
+            </div>
+            <span class="bit-pill">${val}</span>
+          </div>
+        `;
+      }).join('');
+
+      renderLadderSvgAndCode();
+    }
+
+    function renderLadderSvgAndCode() {
+      const svg = document.getElementById('lad-svg');
+      const codeBox = document.getElementById('live-code-block');
+      const traceBox = document.getElementById('live-trace-log');
+      const sc = sim.scene;
+
+      const ON = '#10b981';
+      const OFF = '#475569';
+      const cStroke = (b) => (b ? ON : OFF);
+
+      const i00 = sim.bits['I0.0'];
+      const i01 = sim.bits['I0.1'];
+
+      const rail = `<line x1="24" y1="16" x2="24" y2="232" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>`;
+      const drawContact = (x, y, label, type, active) => {
+        const col = active ? ON : '#64748b';
+        const slash = type === 'NC'
+          ? `<line x1="${x + 2}" y1="${y + 14}" x2="${x + 34}" y2="${y - 14}" stroke="#f59e0b" stroke-width="2.5"/>`
+          : '';
+        const midTxt = type === 'P' ? 'P' : (type === 'N' ? 'N' : '');
+        const midEl = midTxt
+          ? `<text x="${x + 18}" y="${y + 4}" text-anchor="middle" fill="#22d3ee" font-size="12" font-family="monospace" font-weight="bold">${midTxt}</text>`
+          : '';
+        return `
+          <text x="${x + 18}" y="${y - 24}" text-anchor="middle" fill="#fde047" font-size="12" font-family="monospace" font-weight="bold">${label}</text>
+          <line x1="${x}" y1="${y - 15}" x2="${x}" y2="${y + 15}" stroke="${col}" stroke-width="3.5"/>
+          <line x1="${x + 36}" y1="${y - 15}" x2="${x + 36}" y2="${y + 15}" stroke="${col}" stroke-width="3.5"/>
+          ${slash}${midEl}
+        `;
+      };
+
+      const drawCoil = (x, y, label, innerChar, active) => {
+        const col = active ? ON : '#64748b';
+        const inner = innerChar
+          ? `<text x="${x + 14}" y="${y + 4}" text-anchor="middle" fill="#fbbf24" font-size="12" font-family="monospace" font-weight="bold">${innerChar}</text>`
+          : '';
+        return `
+          <text x="${x + 14}" y="${y - 24}" text-anchor="middle" fill="#6ee7b7" font-size="12" font-family="monospace" font-weight="bold">${label}</text>
+          <path d="M ${x + 3} ${y - 16} A 18 18 0 0 0 ${x + 3} ${y + 16}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M ${x + 25} ${y - 16} A 18 18 0 0 1 ${x + 25} ${y + 16}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/>
+          ${inner}
+        `;
+      };
+
+      if (['NO', 'NC', 'P_TRIG', 'N_TRIG', 'COIL', 'SET'].includes(sc)) {
+        const cType = sc === 'NC' ? 'NC' : (sc === 'P_TRIG' ? 'P' : (sc === 'N_TRIG' ? 'N' : 'NO'));
+        const pass = sc === 'NC' ? (i00 === 0)
+                   : (sc === 'P_TRIG' || sc === 'N_TRIG') ? (sim.edgePulse === 1)
+                   : (i00 === 1);
+        const coilKind = sc === 'SET' ? 'S' : '';
+        const outActive = sim.Q00 === 1;
+
+        svg.innerHTML = `
+          ${rail}
+          <line x1="24" y1="115" x2="180" y2="115" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(180, 115, 'I0.0', cType, pass)}
+          <line x1="216" y1="115" x2="450" y2="115" stroke="${cStroke(pass)}" stroke-width="3"/>
+          ${drawCoil(450, 115, 'Q0.0', coilKind, outActive)}
+          <line x1="478" y1="115" x2="640" y2="115" stroke="${cStroke(outActive)}" stroke-width="3"/>
+        `;
+
+        if (sc === 'NO' || sc === 'COIL') {
+          codeBox.innerHTML = `
+            <div class="code-line ${i00 === 1 ? 'exec-true' : ''}">if (I0.0 == 1) {   // 当前 I0.0 = ${i00}</div>
+            <div class="code-line ${i00 === 1 ? 'exec-true' : ''}">  pass = 1;        // 回答“是” → 放行 (1)</div>
+            <div class="code-line ${i00 === 1 ? 'exec-true' : ''}">  Q0.0 = 1;        // 线圈得电输出 1</div>
+            <div class="code-line ${i00 === 0 ? 'exec-false' : ''}">} else {</div>
+            <div class="code-line ${i00 === 0 ? 'exec-false' : ''}">  pass = 0;        // 回答“不是” → 挡住 (0)</div>
+            <div class="code-line ${i00 === 0 ? 'exec-false' : ''}">  Q0.0 = 0;        // 线圈断电输出 0</div>
+            <div class="code-line">}</div>
+          `;
+          traceBox.innerHTML = `
+            <div class="trace-step"><span>1️⃣</span><span>读取内存位：<code>I0.0 = ${i00}</code>（指令无默认值，实时读取该位值）</span></div>
+            <div class="trace-step"><span>2️⃣</span><span>指令 <code>--| |--</code> 提问：“<code>I0.0 == 1</code> 吗？” → <strong>${i00 === 1 ? '<span style="color:#34d399;">回答：是 → 放行 (1)</span>' : '<span style="color:#fda4af;">回答：不是 → 挡住 (0)</span>'}</strong></span></div>
+            <div class="trace-step"><span>3️⃣</span><span>输出线圈 <code>Q0.0</code> 最终结果：<strong><code>${sim.Q00}</code></strong></span></div>
+          `;
+        } else if (sc === 'NC') {
+          codeBox.innerHTML = `
+            <div class="code-line ${i00 === 0 ? 'exec-true' : ''}">if (I0.0 == 0) {   // 当前 I0.0 = ${i00}</div>
+            <div class="code-line ${i00 === 0 ? 'exec-true' : ''}">  pass = 1;        // 回答“是” → 放行 (1)</div>
+            <div class="code-line ${i00 === 0 ? 'exec-true' : ''}">  Q0.0 = 1;        // 线圈得电输出 1</div>
+            <div class="code-line ${i00 === 1 ? 'exec-false' : ''}">} else {</div>
+            <div class="code-line ${i00 === 1 ? 'exec-false' : ''}">  pass = 0;        // 回答“不是” → 挡住 (0)</div>
+            <div class="code-line ${i00 === 1 ? 'exec-false' : ''}">  Q0.0 = 0;        // 线圈断电输出 0</div>
+            <div class="code-line">}</div>
+          `;
+          traceBox.innerHTML = `
+            <div class="trace-step"><span>1️⃣</span><span>读取内存位：<code>I0.0 = ${i00}</code>（上电时未接通则为 0，指令因此放行）</span></div>
+            <div class="trace-step"><span>2️⃣</span><span>指令 <code>--|/| --</code> 提问：“<code>I0.0 == 0</code> 吗？” → <strong>${i00 === 0 ? '<span style="color:#34d399;">回答：是 → 放行 (1)</span>' : '<span style="color:#fda4af;">回答：不是 → 挡住 (0)</span>'}</strong></span></div>
+            <div class="trace-step"><span>3️⃣</span><span>输出线圈 <code>Q0.0</code> 最终结果：<strong><code>${sim.Q00}</code></strong></span></div>
+          `;
+        } else if (sc === 'P_TRIG' || sc === 'N_TRIG') {
+          const isP = sc === 'P_TRIG';
+          const condStr = isP ? 'prev == 0 && curr == 1' : 'prev == 1 && curr == 0';
+          codeBox.innerHTML = `
+            <div class="code-line">// 上周期 prev_I0.0 = ${sim.prevBits['I0.0']}, 本周期 curr_I0.0 = ${i00}</div>
+            <div class="code-line ${pass ? 'exec-true' : ''}">if (${condStr}) {</div>
+            <div class="code-line ${pass ? 'exec-true' : ''}">  Q0.0 = 1; // 捕获跳变！仅本扫描周期放行 1</div>
+            <div class="code-line ${!pass ? 'exec-false' : ''}">} else {</div>
+            <div class="code-line ${!pass ? 'exec-false' : ''}">  Q0.0 = 0; // 保持不变或下一周期自动恢复 0</div>
+            <div class="code-line">}</div>
+          `;
+          traceBox.innerHTML = `
+            <div class="trace-step"><span>1️⃣</span><span>请先点击 <code>I0.0</code> 拨动状态，再点击上方 <strong>【⏭️ 执行 1 个扫描周期】</strong> 按钮！</span></div>
+            <div class="trace-step"><span>2️⃣</span><span>边沿检测：<code>${isP ? '上升沿 --|P|--' : '下降沿 --|N|--'}</code> 仅在跳变发生的那 <strong>1 个扫描周期</strong> 放行 <code>1</code>，再点一次扫描周期立即自动变回 <code>0</code>。</span></div>
+          `;
+        } else if (sc === 'SET') {
+          codeBox.innerHTML = `
+            <div class="code-line ${i00 === 1 ? 'exec-true' : ''}">if (I0.0 == 1) {   // 当前 I0.0 = ${i00}</div>
+            <div class="code-line ${i00 === 1 ? 'exec-true' : ''}">  Q0.0 = 1;        // 置位锁存！之后 I0.0 变 0 也保持 1</div>
+            <div class="code-line">}</div>
+            <div class="code-line ${i00 === 0 && sim.Q00 === 1 ? 'exec-true' : ''}">// 当前锁存状态: Q0.0 = ${sim.Q00} (点右上角复位清零)</div>
+          `;
+          traceBox.innerHTML = `
+            <div class="trace-step"><span>1️⃣</span><span>当前 <code>I0.0 = ${i00}</code>，置位线圈 <code>-(S)-</code> 记忆状态 <code>Q0.0 = ${sim.Q00}</code>。</span></div>
+            <div class="trace-step"><span>2️⃣</span><span>试着把 <code>I0.0</code> 拨回 <code>0</code>：你会发现前端能流虽然断了，但 <code>Q0.0</code> 依然锁存为 <strong><code>1</code></strong>！</span></div>
+          `;
+        }
+      }
+      else if (sc === 'NOT') {
+        const passNo = (i00 === 1) ? 1 : 0;
+        const outActive = sim.Q00 === 1;
+        svg.innerHTML = `
+          ${rail}
+          <line x1="24" y1="115" x2="140" y2="115" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(140, 115, 'I0.0', 'NO', passNo === 1)}
+          <line x1="176" y1="115" x2="290" y2="115" stroke="${cStroke(passNo === 1)}" stroke-width="3"/>
+          <rect x="290" y="95" width="66" height="40" rx="7" fill="#162138" stroke="${outActive ? ON : '#38bdf8'}" stroke-width="2.5"/>
+          <text x="323" y="120" text-anchor="middle" fill="#fff" font-size="13" font-family="monospace" font-weight="bold">NOT</text>
+          <line x1="356" y1="115" x2="475" y2="115" stroke="${cStroke(outActive)}" stroke-width="3"/>
+          ${drawCoil(475, 115, 'Q0.0', '', outActive)}
+          <line x1="503" y1="115" x2="640" y2="115" stroke="${cStroke(outActive)}" stroke-width="3"/>
+        `;
+        codeBox.innerHTML = `
+          <div class="code-line">in_flow = (I0.0 == 1) ? 1 : 0; // 当前 = ${passNo}</div>
+          <div class="code-line ${outActive ? 'exec-true' : 'exec-false'}">Q0.0 = !in_flow; // NOT 取反结果 = ${sim.Q00}</div>
+        `;
+        traceBox.innerHTML = `
+          <div class="trace-step"><span>1️⃣</span><span><code>I0.0 = ${i00}</code> 经过常开触点后，传给 <code>NOT</code> 的输入是 <strong><code>${passNo}</code></strong>。</span></div>
+          <div class="trace-step"><span>2️⃣</span><span><code>NOT</code> 盒子把它翻转成 <strong><code>${sim.Q00}</code></strong> 送给 <code>Q0.0</code>。</span></div>
+        `;
+      }
+      else if (sc === 'RESET' || sc === 'PRESET_SR') {
+        svg.innerHTML = `
+          ${rail}
+          <line x1="24" y1="72" x2="170" y2="72" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(170, 72, 'I0.0 (置位)', 'NO', i00 === 1)}
+          <line x1="206" y1="72" x2="450" y2="72" stroke="${cStroke(i00 === 1)}" stroke-width="3"/>
+          ${drawCoil(450, 72, 'Q0.0', 'S', sim.Q00 === 1)}
+          <line x1="478" y1="72" x2="640" y2="72" stroke="${cStroke(sim.Q00 === 1)}" stroke-width="3"/>
+
+          <line x1="24" y1="168" x2="170" y2="168" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(170, 168, 'I0.1 (复位)', 'NO', i01 === 1)}
+          <line x1="206" y1="168" x2="450" y2="168" stroke="${cStroke(i01 === 1)}" stroke-width="3"/>
+          ${drawCoil(450, 168, 'Q0.0', 'R', i01 === 1)}
+          <line x1="478" y1="168" x2="640" y2="168" stroke="${cStroke(i01 === 1)}" stroke-width="3"/>
+        `;
+        codeBox.innerHTML = `
+          <div class="code-line ${i00 === 1 ? 'exec-true' : ''}">if (I0.0 == 1) Q0.0 = 1; // Network 1: 置位 S</div>
+          <div class="code-line ${i01 === 1 ? 'exec-false' : ''}">if (I0.1 == 1) Q0.0 = 0; // Network 2: 复位 R (在后执行优先级更高)</div>
+          <div class="code-line">// 当前内存寄存器状态: Q0.0 = ${sim.Q00}</div>
+        `;
+        traceBox.innerHTML = `
+          <div class="trace-step"><span>1️⃣</span><span>拨动 <code>I0.0 = 1</code> 执行 <code>-(S)-</code>，<code>Q0.0</code> 被锁存为 <code>1</code>（把 I0.0 拨回 0 依然保持 1）。</span></div>
+          <div class="trace-step"><span>2️⃣</span><span>拨动 <code>I0.1 = 1</code> 执行 <code>-(R)-</code>，<code>Q0.0</code> 被强制清零为 <code>0</code>。</span></div>
+        `;
+      }
+      else if (sc === 'TON') {
+        const secStr = (sim.ET_ms / 1000).toFixed(1);
+        svg.innerHTML = `
+          ${rail}
+          <line x1="24" y1="115" x2="130" y2="115" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(130, 115, 'I0.0', 'NO', i00 === 1)}
+          <line x1="166" y1="115" x2="265" y2="115" stroke="${cStroke(i00 === 1)}" stroke-width="3"/>
+          <rect x="265" y="72" width="125" height="86" rx="9" fill="#162138" stroke="${sim.T37 ? ON : '#38bdf8'}" stroke-width="2.2"/>
+          <text x="327" y="94" text-anchor="middle" fill="#22d3ee" font-size="12" font-family="monospace" font-weight="bold">T37 (TON)</text>
+          <text x="327" y="114" text-anchor="middle" fill="#fde047" font-size="11" font-family="monospace">PT = 3.0 s</text>
+          <text x="327" y="136" text-anchor="middle" fill="#fff" font-size="11.5" font-family="monospace" font-weight="bold">ET = ${secStr} s</text>
+          <line x1="390" y1="115" x2="480" y2="115" stroke="${cStroke(sim.T37 === 1)}" stroke-width="3"/>
+          ${drawCoil(480, 115, 'Q0.0', '', sim.Q00 === 1)}
+          <line x1="508" y1="115" x2="640" y2="115" stroke="${cStroke(sim.Q00 === 1)}" stroke-width="3"/>
+        `;
+        codeBox.innerHTML = `
+          <div class="code-line ${i00 === 1 ? 'exec-true' : ''}">if (I0.0 == 1) {</div>
+          <div class="code-line ${i00 === 1 ? 'exec-true' : ''}">  ET = ${secStr}s; // 持续计时中 (目标 PT = 3.0s)</div>
+          <div class="code-line ${sim.T37 === 1 ? 'exec-true' : ''}">  Q0.0 = (ET >= 3.0s) ? 1 : 0; // 当前 = ${sim.Q00}</div>
+          <div class="code-line ${i00 === 0 ? 'exec-false' : ''}">} else { ET = 0.0s; Q0.0 = 0; }</div>
+        `;
+        traceBox.innerHTML = `
+          <div class="trace-step"><span>1️⃣</span><span>把 <code>I0.0</code> 拨为 <code>1</code> 并保持，观察 <code>ET</code> 从 <code>0.0s</code> 累加到 <code>3.0s</code> 后 <code>Q0.0</code> 才变 <code>1</code>。</span></div>
+          <div class="trace-step"><span>2️⃣</span><span>中途只要把 <code>I0.0</code> 拨回 <code>0</code>，<code>ET</code> 和 <code>Q0.0</code> 立即清零。</span></div>
+        `;
+      }
+      else if (sc === 'CTU') {
+        svg.innerHTML = `
+          ${rail}
+          <line x1="24" y1="90" x2="130" y2="90" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(130, 90, 'I0.0 (CU)', 'NO', i00 === 1)}
+          <line x1="166" y1="90" x2="265" y2="90" stroke="${cStroke(i00 === 1)}" stroke-width="3"/>
+
+          <line x1="24" y1="150" x2="130" y2="150" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(130, 150, 'I0.1 (R)', 'NO', i01 === 1)}
+          <line x1="166" y1="150" x2="265" y2="150" stroke="${cStroke(i01 === 1)}" stroke-width="3"/>
+
+          <rect x="265" y="68" width="125" height="98" rx="9" fill="#162138" stroke="${sim.C0 ? ON : '#38bdf8'}" stroke-width="2.2"/>
+          <text x="327" y="90" text-anchor="middle" fill="#22d3ee" font-size="12" font-family="monospace" font-weight="bold">C0 (CTU)</text>
+          <text x="327" y="112" text-anchor="middle" fill="#fde047" font-size="11" font-family="monospace">PV = 3 次</text>
+          <text x="327" y="136" text-anchor="middle" fill="#fff" font-size="12" font-family="monospace" font-weight="bold">CV = ${sim.CV} 次</text>
+
+          <line x1="390" y1="90" x2="480" y2="90" stroke="${cStroke(sim.C0 === 1)}" stroke-width="3"/>
+          ${drawCoil(480, 90, 'Q0.0', '', sim.Q00 === 1)}
+          <line x1="508" y1="90" x2="640" y2="90" stroke="${cStroke(sim.Q00 === 1)}" stroke-width="3"/>
+        `;
+        codeBox.innerHTML = `
+          <div class="code-line ${i01 === 1 ? 'exec-false' : ''}">if (I0.1 == 1) CV = 0; // 复位端为 1 立即清零</div>
+          <div class="code-line">else if (rising_edge(I0.0)) CV++; // 当前 CV = ${sim.CV}</div>
+          <div class="code-line ${sim.C0 === 1 ? 'exec-true' : ''}">Q0.0 = (CV >= 3) ? 1 : 0; // 当前 Q0.0 = ${sim.Q00}</div>
+        `;
+        traceBox.innerHTML = `
+          <div class="trace-step"><span>1️⃣</span><span>反复点击 <code>I0.0</code>（0→1→0 算 1 次上升沿），累计满 <code>3</code> 次后 <code>Q0.0</code> 亮起。</span></div>
+          <div class="trace-step"><span>2️⃣</span><span>把 <code>I0.1</code> 拨为 <code>1</code> 可把计数值 <code>CV</code> 清零。</span></div>
+        `;
+      }
+      else if (sc === 'PRESET_SEAL') {
+        const passStart = i00 === 1;
+        const passStop = i01 === 1;
+        const outOn = sim.Q00 === 1;
+        svg.innerHTML = `
+          ${rail}
+          <line x1="24" y1="80" x2="95" y2="80" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(95, 80, 'I0.0 启动', 'NO', passStart)}
+          <line x1="131" y1="80" x2="215" y2="80" stroke="${cStroke(passStart)}" stroke-width="3"/>
+
+          <polyline points="62,80 62,162 95,162" fill="none" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(95, 162, 'Q0.0 自锁', 'NO', outOn)}
+          <polyline points="131,162 215,162 215,80" fill="none" stroke="${cStroke(outOn)}" stroke-width="3"/>
+
+          <line x1="215" y1="80" x2="295" y2="80" stroke="${cStroke(passStart || outOn)}" stroke-width="3"/>
+          ${drawContact(295, 80, 'I0.1 停止(NC)', 'NO', passStop)}
+          <line x1="331" y1="80" x2="475" y2="80" stroke="${cStroke(outOn)}" stroke-width="3"/>
+          ${drawCoil(475, 80, 'Q0.0', '', outOn)}
+          <line x1="503" y1="80" x2="640" y2="80" stroke="${cStroke(outOn)}" stroke-width="3"/>
+        `;
+        codeBox.innerHTML = `
+          <div class="code-line">// 停止按钮外部接常闭 NC：未按 I0.1 = 1，按下 I0.1 = 0</div>
+          <div class="code-line ${outOn ? 'exec-true' : 'exec-false'}">if ((I0.0 == 1 || Q0.0 == 1) && I0.1 == 1) {</div>
+          <div class="code-line ${outOn ? 'exec-true' : ''}">  Q0.0 = 1; // 启动并自锁保持</div>
+          <div class="code-line ${!outOn ? 'exec-false' : ''}">} else { Q0.0 = 0; }</div>
+        `;
+        traceBox.innerHTML = `
+          <div class="trace-step"><span>1️⃣</span><span>常态下 <code>I0.1 = 1</code>（外接 NC 闭合），所以 <code>--| | I0.1</code> 处于<strong>放行</strong>状态。</span></div>
+          <div class="trace-step"><span>2️⃣</span><span>点一下 <code>I0.0 = 1</code> 启动后再拨回 <code>0</code>，能流通过下方 <code>Q0.0</code> 自锁支路继续保持 <code>Q0.0 = 1</code>；直到把 <code>I0.1</code> 拨为 <code>0</code>（按下停止）才断开！</span></div>
+        `;
+      }
+      else if (sc === 'PRESET_4NC_NOT') {
+        const v1 = sim.bits['V0.1'], v2 = sim.bits['V0.2'], v3 = sim.bits['V0.3'], v4 = sim.bits['V0.4'];
+        const p1 = v1 === 0, p2 = v2 === 0, p3 = v3 === 0, p4 = v4 === 0;
+        const s1 = p1;
+        const s2 = s1 && p2;
+        const s3 = s2 && p3;
+        const seriesAll = s3 && p4;
+        const greenOn = sim.Q03 === 1;
+
+        svg.innerHTML = `
+          ${rail}
+          <line x1="24" y1="115" x2="56" y2="115" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(56, 115, 'V0.1', 'NC', p1)}
+          <line x1="92" y1="115" x2="132" y2="115" stroke="${cStroke(s1)}" stroke-width="3"/>
+          ${drawContact(132, 115, 'V0.2', 'NC', p2)}
+          <line x1="168" y1="115" x2="208" y2="115" stroke="${cStroke(s2)}" stroke-width="3"/>
+          ${drawContact(208, 115, 'V0.3', 'NC', p3)}
+          <line x1="244" y1="115" x2="284" y2="115" stroke="${cStroke(s3)}" stroke-width="3"/>
+          ${drawContact(284, 115, 'V0.4', 'NC', p4)}
+          <line x1="320" y1="115" x2="375" y2="115" stroke="${cStroke(seriesAll)}" stroke-width="3"/>
+
+          <rect x="375" y="95" width="56" height="40" rx="7" fill="#162138" stroke="${greenOn ? ON : '#38bdf8'}" stroke-width="2.5"/>
+          <text x="403" y="120" text-anchor="middle" fill="#fff" font-size="12.5" font-family="monospace" font-weight="bold">NOT</text>
+
+          <line x1="431" y1="115" x2="500" y2="115" stroke="${cStroke(greenOn)}" stroke-width="3"/>
+          ${drawCoil(500, 115, 'Q0.3 绿灯', '', greenOn)}
+          <line x1="528" y1="115" x2="640" y2="115" stroke="${cStroke(greenOn)}" stroke-width="3"/>
+        `;
+
+        codeBox.innerHTML = `
+          <div class="code-line">// 4 个常闭触点串联 = 4 个 (位 == 0) 做 AND 且运算</div>
+          <div class="code-line ${seriesAll ? 'exec-true' : 'exec-false'}">series = (V0.1==0) && (V0.2==0) && (V0.3==0) && (V0.4==0); // = ${seriesAll ? 1 : 0}</div>
+          <div class="code-line ${greenOn ? 'exec-true' : 'exec-false'}">Q0.3 = !series; // NOT 翻转后 = ${sim.Q03} (${greenOn ? '绿灯亮!' : '绿灯灭'})</div>
+        `;
+        traceBox.innerHTML = `
+          <div class="trace-step"><span>1️⃣</span><span><strong>当前串联结果：</strong><code>V0.1=${v1}, V0.2=${v2}, V0.3=${v3}, V0.4=${v4}</code>（上电全 0 时串联算出 <code>1</code>）→ 当前串联 = <strong><code>${seriesAll ? 1 : 0}</code></strong>。</span></div>
+          <div class="trace-step"><span>2️⃣</span><span><strong>经过 NOT 翻转：</strong>把串联算出的 <code>${seriesAll ? 1 : 0}</code> 翻转为 <strong><code>${sim.Q03}</code></strong> → 绿灯 <code>Q0.3</code> ${greenOn ? '<strong style="color:#34d399;">点亮！</strong>' : '<strong>熄灭</strong>'}。</span></div>
+          <div class="trace-step"><span>💡</span><span>核心逻辑：任一 <code>V0.x</code> 变 <code>1</code> 时，对应的 <code>--|/| --</code> 回答“不是 0”而<strong>挡住 (0)</strong>，整条串联变成 <code>0</code>，正是这个 <code>0</code> 喂给 <code>NOT</code> 才翻成了 <code>1</code>！</span></div>
+        `;
+      }
+      else if (sc === 'PRESET_TON_CTU') {
+        const secStr = (sim.ET_ms / 1000).toFixed(1);
+        svg.innerHTML = `
+          ${rail}
+          <line x1="24" y1="62" x2="115" y2="62" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(115, 62, 'I0.0', 'NO', i00 === 1)}
+          <line x1="151" y1="62" x2="255" y2="62" stroke="${cStroke(i00 === 1)}" stroke-width="3"/>
+          <rect x="255" y="34" width="135" height="54" rx="8" fill="#162138" stroke="${sim.T37 ? ON : '#38bdf8'}" stroke-width="2"/>
+          <text x="322" y="55" text-anchor="middle" fill="#22d3ee" font-size="11" font-family="monospace" font-weight="bold">TON T37 (3.0s)</text>
+          <text x="322" y="75" text-anchor="middle" fill="#fff" font-size="11" font-family="monospace">ET = ${secStr} s</text>
+          <line x1="390" y1="62" x2="485" y2="62" stroke="${cStroke(sim.T37 === 1)}" stroke-width="3"/>
+          ${drawCoil(485, 62, 'Q0.0 (定时)', '', sim.Q00 === 1)}
+          <line x1="513" y1="62" x2="640" y2="62" stroke="${cStroke(sim.Q00 === 1)}" stroke-width="3"/>
+
+          <line x1="24" y1="155" x2="115" y2="155" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(115, 155, 'I0.1 (CU)', 'NO', i01 === 1)}
+          <line x1="151" y1="155" x2="255" y2="155" stroke="${cStroke(i01 === 1)}" stroke-width="3"/>
+
+          <line x1="24" y1="205" x2="115" y2="205" stroke="${ON}" stroke-width="3"/>
+          ${drawContact(115, 205, 'V0.1 (R)', 'NO', sim.bits['V0.1'] === 1)}
+          <line x1="151" y1="205" x2="255" y2="205" stroke="${cStroke(sim.bits['V0.1'] === 1)}" stroke-width="3"/>
+
+          <rect x="255" y="135" width="135" height="84" rx="8" fill="#162138" stroke="${sim.C0 ? ON : '#38bdf8'}" stroke-width="2"/>
+          <text x="322" y="162" text-anchor="middle" fill="#22d3ee" font-size="11" font-family="monospace" font-weight="bold">CTU C0 (PV=3)</text>
+          <text x="322" y="186" text-anchor="middle" fill="#fff" font-size="11.5" font-family="monospace" font-weight="bold">CV = ${sim.CV} 次</text>
+          <line x1="390" y1="155" x2="485" y2="155" stroke="${cStroke(sim.C0 === 1)}" stroke-width="3"/>
+          ${drawCoil(485, 155, 'Q0.3 (计数)', '', sim.Q03 === 1)}
+          <line x1="513" y1="155" x2="640" y2="155" stroke="${cStroke(sim.Q03 === 1)}" stroke-width="3"/>
+        `;
+        codeBox.innerHTML = `
+          <div class="code-line ${sim.Q00 === 1 ? 'exec-true' : ''}">// Network 1: 定时器 T37 (ET=${secStr}s / 3.0s) -> Q0.0 = ${sim.Q00}</div>
+          <div class="code-line ${sim.Q03 === 1 ? 'exec-true' : ''}">// Network 2: 计数器 C0 (CV=${sim.CV}次 / 3次) -> Q0.3 = ${sim.Q03}</div>
+        `;
+        traceBox.innerHTML = `
+          <div class="trace-step"><span>⏱️</span><span><strong>定时器支路：</strong>把 <code>I0.0</code> 拨为 <code>1</code> 等满 3.0 秒，<code>Q0.0</code> 输出 <code>1</code>。</span></div>
+          <div class="trace-step"><span>🔢</span><span><strong>计数器支路：</strong>拨动 <code>I0.1</code> 累计 3 次 0→1 跳变，<code>Q0.3</code> 输出 <code>1</code>；拨动 <code>V0.1=1</code> 可清零。</span></div>
+        `;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCardsAndPresets();
+      setScanMode('AUTO');
+      executeOneScan(false);
+    });
+  </script>
+</body>
+</html>
+'''
+
+with open("s7_200_smart_v2.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+print("Saved s7_200_smart_v2.html successfully.")
